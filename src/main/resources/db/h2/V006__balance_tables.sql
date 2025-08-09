@@ -1,0 +1,242 @@
+-- =====================================================================================
+-- V006__balance_tables.sql
+-- Core Financiero - Tabla de Saldos
+-- 
+-- Propósito: Crear la tabla que mantiene los saldos históricos de las cuentas
+-- por fecha, permitiendo consultas de saldo a cualquier punto en el tiempo.
+-- =====================================================================================
+
+-- =====================================================================================
+-- PFIN_SALDO - Saldos Históricos por Cuenta y Fecha
+-- =====================================================================================
+-- Almacena el saldo de cada cuenta por fecha operativa.
+-- Se actualiza automáticamente cuando un movimiento alcanza estado 'PR'
+
+CREATE TABLE PFIN_SALDO (
+    CVE_GPO_EMPRESA VARCHAR(3) NOT NULL,
+    CVE_EMPRESA VARCHAR(3) NOT NULL,
+    F_FOTO DATE NOT NULL,
+    ID_CUENTA BIGINT NOT NULL,
+    CVE_DIVISA VARCHAR(3) DEFAULT 'MXN' NOT NULL,
+    SDO_EFECTIVO DECIMAL(15,2) DEFAULT 0 NOT NULL,
+    SDO_DISPONIBLE DECIMAL(15,2) DEFAULT 0,
+    SDO_BLOQUEADO DECIMAL(15,2) DEFAULT 0,
+    SDO_POR_VENCER DECIMAL(15,2) DEFAULT 0,
+    SDO_VENCIDO DECIMAL(15,2) DEFAULT 0,
+    NUM_MOVIMIENTOS_DIA INTEGER DEFAULT 0,
+    IMP_MOVIMIENTOS_DIA DECIMAL(15,2) DEFAULT 0,
+    F_ULTIMO_MOVIMIENTO DATE,
+    FH_ACTUALIZACION TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CVE_USUARIO_ACTUALIZACION VARCHAR(20),
+    
+    CONSTRAINT PK_PFIN_SALDO 
+        PRIMARY KEY (CVE_GPO_EMPRESA, CVE_EMPRESA, F_FOTO, ID_CUENTA, CVE_DIVISA),
+    
+    CONSTRAINT CHK_PFIN_SALDO_DIVISA 
+        CHECK (CVE_DIVISA IN ('MXN', 'USD', 'EUR', 'CAD')),
+    
+    CONSTRAINT CHK_PFIN_SALDO_DISPONIBLE 
+        CHECK (SDO_DISPONIBLE IS NULL OR SDO_DISPONIBLE >= 0),
+    
+    CONSTRAINT CHK_PFIN_SALDO_BLOQUEADO 
+        CHECK (SDO_BLOQUEADO IS NULL OR SDO_BLOQUEADO >= 0),
+    
+    CONSTRAINT CHK_PFIN_SALDO_MOVIMIENTOS 
+        CHECK (NUM_MOVIMIENTOS_DIA >= 0)
+);
+
+-- Comentarios detallados sobre campos de saldos
+COMMENT ON TABLE PFIN_SALDO IS 'Saldos históricos por cuenta y fecha operativa';
+COMMENT ON COLUMN PFIN_SALDO.F_FOTO IS 'Fecha de la "fotografía" del saldo';
+COMMENT ON COLUMN PFIN_SALDO.ID_CUENTA IS 'Cuenta del cliente';
+COMMENT ON COLUMN PFIN_SALDO.CVE_DIVISA IS 'Divisa del saldo';
+COMMENT ON COLUMN PFIN_SALDO.SDO_EFECTIVO IS 'Saldo real actual (principal)';
+COMMENT ON COLUMN PFIN_SALDO.SDO_DISPONIBLE IS 'Saldo disponible para operaciones';
+COMMENT ON COLUMN PFIN_SALDO.SDO_BLOQUEADO IS 'Saldo bloqueado/reservado';
+COMMENT ON COLUMN PFIN_SALDO.SDO_POR_VENCER IS 'Saldo con vencimiento futuro';
+COMMENT ON COLUMN PFIN_SALDO.SDO_VENCIDO IS 'Saldo vencido (moroso)';
+COMMENT ON COLUMN PFIN_SALDO.NUM_MOVIMIENTOS_DIA IS 'Número de movimientos procesados en el día';
+COMMENT ON COLUMN PFIN_SALDO.IMP_MOVIMIENTOS_DIA IS 'Suma de movimientos del día';
+COMMENT ON COLUMN PFIN_SALDO.F_ULTIMO_MOVIMIENTO IS 'Fecha del último movimiento';
+COMMENT ON COLUMN PFIN_SALDO.FH_ACTUALIZACION IS 'Timestamp de última actualización';
+
+-- =====================================================================================
+-- TABLA DE HISTORICO DE CAMBIOS EN SALDOS
+-- =====================================================================================
+-- Tabla para mantener un log de todos los cambios realizados a los saldos
+
+CREATE TABLE PFIN_SALDO_HISTORICO (
+    CVE_GPO_EMPRESA VARCHAR(3) NOT NULL,
+    CVE_EMPRESA VARCHAR(3) NOT NULL,
+    ID_HISTORICO BIGINT NOT NULL AUTO_INCREMENT,
+    F_FOTO DATE NOT NULL,
+    ID_CUENTA BIGINT NOT NULL,
+    CVE_DIVISA VARCHAR(3) NOT NULL,
+    ID_MOVIMIENTO BIGINT,
+    TIPO_OPERACION VARCHAR(10) NOT NULL,
+    SDO_ANTERIOR DECIMAL(15,2),
+    SDO_NUEVO DECIMAL(15,2),
+    IMP_MOVIMIENTO DECIMAL(15,2),
+    DESC_OPERACION VARCHAR(255),
+    FH_CAMBIO TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CVE_USUARIO VARCHAR(20),
+    LOG_IP_ADDRESS VARCHAR(45),
+    
+    CONSTRAINT PK_PFIN_SALDO_HISTORICO 
+        PRIMARY KEY (CVE_GPO_EMPRESA, CVE_EMPRESA, ID_HISTORICO),
+    
+    CONSTRAINT CHK_PFIN_SALDO_HIST_TIPO 
+        CHECK (TIPO_OPERACION IN ('MOVIMIENTO', 'AJUSTE', 'CORRECCION', 'CANCELACION')),
+    
+    CONSTRAINT CHK_PFIN_SALDO_HIST_DIVISA 
+        CHECK (CVE_DIVISA IN ('MXN', 'USD', 'EUR', 'CAD'))
+);
+
+-- Comentarios sobre la tabla histórica
+COMMENT ON TABLE PFIN_SALDO_HISTORICO IS 'Log de todos los cambios realizados en saldos';
+COMMENT ON COLUMN PFIN_SALDO_HISTORICO.ID_HISTORICO IS 'Identificador único del registro histórico';
+COMMENT ON COLUMN PFIN_SALDO_HISTORICO.ID_MOVIMIENTO IS 'Movimiento que originó el cambio (si aplica)';
+COMMENT ON COLUMN PFIN_SALDO_HISTORICO.TIPO_OPERACION IS 'Tipo de operación que cambió el saldo';
+COMMENT ON COLUMN PFIN_SALDO_HISTORICO.SDO_ANTERIOR IS 'Saldo antes del cambio';
+COMMENT ON COLUMN PFIN_SALDO_HISTORICO.SDO_NUEVO IS 'Saldo después del cambio';
+COMMENT ON COLUMN PFIN_SALDO_HISTORICO.IMP_MOVIMIENTO IS 'Importe del cambio aplicado';
+COMMENT ON COLUMN PFIN_SALDO_HISTORICO.FH_CAMBIO IS 'Timestamp exacto del cambio';
+
+-- =====================================================================================
+-- TABLA AUXILIAR PARA CONTROL DE LÍNEAS DE CRÉDITO
+-- =====================================================================================
+-- Tabla para manejar líneas de crédito y límites por cuenta
+
+CREATE TABLE PFIN_LIMITE_CREDITO (
+    CVE_GPO_EMPRESA VARCHAR(3) NOT NULL,
+    CVE_EMPRESA VARCHAR(3) NOT NULL,
+    ID_CUENTA BIGINT NOT NULL,
+    CVE_DIVISA VARCHAR(3) DEFAULT 'MXN' NOT NULL,
+    CVE_TIPO_LIMITE VARCHAR(20) NOT NULL,
+    IMP_LIMITE_AUTORIZADO DECIMAL(15,2) NOT NULL,
+    IMP_LIMITE_DISPONIBLE DECIMAL(15,2) NOT NULL,
+    F_VIGENCIA_DESDE DATE NOT NULL,
+    F_VIGENCIA_HASTA DATE,
+    B_ACTIVO VARCHAR(1) DEFAULT 'S' NOT NULL,
+    TASA_INTERES_ANUAL DECIMAL(8,4),
+    TASA_MORA_ANUAL DECIMAL(8,4),
+    DIAS_GRACIA INTEGER DEFAULT 0,
+    F_CREACION DATE DEFAULT CURRENT_DATE,
+    F_ACTUALIZACION TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CVE_USUARIO_CREACION VARCHAR(20),
+    CVE_USUARIO_ACTUALIZACION VARCHAR(20),
+    
+    CONSTRAINT PK_PFIN_LIMITE_CREDITO 
+        PRIMARY KEY (CVE_GPO_EMPRESA, CVE_EMPRESA, ID_CUENTA, CVE_DIVISA, CVE_TIPO_LIMITE, F_VIGENCIA_DESDE),
+    
+    CONSTRAINT CHK_PFIN_LIMITE_DIVISA 
+        CHECK (CVE_DIVISA IN ('MXN', 'USD', 'EUR', 'CAD')),
+    
+    CONSTRAINT CHK_PFIN_LIMITE_TIPO 
+        CHECK (CVE_TIPO_LIMITE IN ('CREDITO', 'SOBREGIRO', 'TARJETA', 'PRESTAMO', 'TEMPORAL')),
+    
+    CONSTRAINT CHK_PFIN_LIMITE_ACTIVO 
+        CHECK (B_ACTIVO IN ('S', 'N')),
+    
+    CONSTRAINT CHK_PFIN_LIMITE_IMPORTE 
+        CHECK (IMP_LIMITE_AUTORIZADO > 0 AND IMP_LIMITE_DISPONIBLE >= 0),
+    
+    CONSTRAINT CHK_PFIN_LIMITE_FECHA 
+        CHECK (F_VIGENCIA_HASTA IS NULL OR F_VIGENCIA_HASTA >= F_VIGENCIA_DESDE),
+    
+    CONSTRAINT CHK_PFIN_LIMITE_TASA 
+        CHECK (TASA_INTERES_ANUAL IS NULL OR TASA_INTERES_ANUAL >= 0),
+    
+    CONSTRAINT CHK_PFIN_LIMITE_GRACIA 
+        CHECK (DIAS_GRACIA >= 0)
+);
+
+-- Comentarios sobre límites de crédito
+COMMENT ON TABLE PFIN_LIMITE_CREDITO IS 'Límites de crédito y líneas autorizadas por cuenta';
+COMMENT ON COLUMN PFIN_LIMITE_CREDITO.CVE_TIPO_LIMITE IS 'Tipo de límite: CREDITO, SOBREGIRO, TARJETA, etc.';
+COMMENT ON COLUMN PFIN_LIMITE_CREDITO.IMP_LIMITE_AUTORIZADO IS 'Monto total autorizado';
+COMMENT ON COLUMN PFIN_LIMITE_CREDITO.IMP_LIMITE_DISPONIBLE IS 'Monto disponible actualmente';
+COMMENT ON COLUMN PFIN_LIMITE_CREDITO.F_VIGENCIA_DESDE IS 'Fecha de inicio de vigencia';
+COMMENT ON COLUMN PFIN_LIMITE_CREDITO.F_VIGENCIA_HASTA IS 'Fecha de fin de vigencia (NULL = indefinida)';
+COMMENT ON COLUMN PFIN_LIMITE_CREDITO.TASA_INTERES_ANUAL IS 'Tasa de interés anual aplicable';
+COMMENT ON COLUMN PFIN_LIMITE_CREDITO.DIAS_GRACIA IS 'Días de gracia antes de considerar mora';
+
+-- =====================================================================================
+-- ÍNDICES PARA OPTIMIZACIÓN DE CONSULTAS DE SALDOS
+-- =====================================================================================
+
+-- Índices principales para consultas de saldos
+CREATE INDEX IDX_PFIN_SALDO_CUENTA_FECHA 
+    ON PFIN_SALDO (CVE_GPO_EMPRESA, CVE_EMPRESA, ID_CUENTA, F_FOTO DESC);
+
+CREATE INDEX IDX_PFIN_SALDO_FECHA_DIVISA 
+    ON PFIN_SALDO (CVE_GPO_EMPRESA, CVE_EMPRESA, F_FOTO, CVE_DIVISA);
+
+CREATE INDEX IDX_PFIN_SALDO_ULTIMO_MOV 
+    ON PFIN_SALDO (CVE_GPO_EMPRESA, CVE_EMPRESA, F_ULTIMO_MOVIMIENTO, ID_CUENTA);
+
+CREATE INDEX IDX_PFIN_SALDO_VENCIDO 
+    ON PFIN_SALDO (CVE_GPO_EMPRESA, CVE_EMPRESA, SDO_VENCIDO, F_FOTO);
+
+-- Índices para tabla histórica
+CREATE INDEX IDX_PFIN_SALDO_HIST_CUENTA 
+    ON PFIN_SALDO_HISTORICO (CVE_GPO_EMPRESA, CVE_EMPRESA, ID_CUENTA, FH_CAMBIO DESC);
+
+CREATE INDEX IDX_PFIN_SALDO_HIST_MOVIMIENTO 
+    ON PFIN_SALDO_HISTORICO (CVE_GPO_EMPRESA, CVE_EMPRESA, ID_MOVIMIENTO);
+
+CREATE INDEX IDX_PFIN_SALDO_HIST_FECHA 
+    ON PFIN_SALDO_HISTORICO (CVE_GPO_EMPRESA, CVE_EMPRESA, F_FOTO, FH_CAMBIO);
+
+-- Índices para límites de crédito
+CREATE INDEX IDX_PFIN_LIMITE_CUENTA 
+    ON PFIN_LIMITE_CREDITO (CVE_GPO_EMPRESA, CVE_EMPRESA, ID_CUENTA, B_ACTIVO);
+
+CREATE INDEX IDX_PFIN_LIMITE_VIGENCIA 
+    ON PFIN_LIMITE_CREDITO (CVE_GPO_EMPRESA, CVE_EMPRESA, F_VIGENCIA_DESDE, F_VIGENCIA_HASTA, B_ACTIVO);
+
+CREATE INDEX IDX_PFIN_LIMITE_TIPO 
+    ON PFIN_LIMITE_CREDITO (CVE_GPO_EMPRESA, CVE_EMPRESA, CVE_TIPO_LIMITE, B_ACTIVO);
+
+-- =====================================================================================
+-- VISTAS PARA CONSULTAS FRECUENTES DE SALDOS
+-- =====================================================================================
+
+-- Vista de saldos actuales (última foto por cuenta)
+CREATE VIEW VW_PFIN_SALDO_ACTUAL AS
+SELECT 
+    s.CVE_GPO_EMPRESA,
+    s.CVE_EMPRESA,
+    s.ID_CUENTA,
+    s.CVE_DIVISA,
+    s.F_FOTO,
+    s.SDO_EFECTIVO,
+    s.SDO_DISPONIBLE,
+    s.SDO_BLOQUEADO,
+    s.SDO_POR_VENCER,
+    s.SDO_VENCIDO,
+    s.NUM_MOVIMIENTOS_DIA,
+    s.F_ULTIMO_MOVIMIENTO,
+    CASE 
+        WHEN s.SDO_VENCIDO > 0 THEN 'VENCIDO'
+        WHEN s.SDO_EFECTIVO < 0 THEN 'SOBREGIRO'
+        WHEN s.SDO_EFECTIVO = 0 THEN 'CERO'
+        ELSE 'NORMAL'
+    END as ESTADO_CUENTA
+FROM PFIN_SALDO s
+INNER JOIN (
+    SELECT 
+        CVE_GPO_EMPRESA,
+        CVE_EMPRESA,
+        ID_CUENTA,
+        CVE_DIVISA,
+        MAX(F_FOTO) as MAX_F_FOTO
+    FROM PFIN_SALDO 
+    GROUP BY CVE_GPO_EMPRESA, CVE_EMPRESA, ID_CUENTA, CVE_DIVISA
+) ultima ON s.CVE_GPO_EMPRESA = ultima.CVE_GPO_EMPRESA 
+         AND s.CVE_EMPRESA = ultima.CVE_EMPRESA 
+         AND s.ID_CUENTA = ultima.ID_CUENTA 
+         AND s.CVE_DIVISA = ultima.CVE_DIVISA 
+         AND s.F_FOTO = ultima.MAX_F_FOTO;
+
+COMMENT ON VIEW VW_PFIN_SALDO_ACTUAL IS 'Vista con los saldos más recientes de todas las cuentas';
