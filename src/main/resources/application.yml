@@ -20,7 +20,7 @@ spring:
   # Configuración JPA/Hibernate
   jpa:
     hibernate:
-      ddl-auto: none
+      ddl-auto: create-drop
       naming:
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
     show-sql: true
@@ -28,14 +28,13 @@ spring:
       hibernate:
         format_sql: true
         dialect: org.hibernate.dialect.H2Dialect
+        check_nullability: false
+        query_startup_checking: false
 
   # Configuración SQL initialization
   sql:
     init:
-      mode: always
-      platform: h2
-      schema-locations: classpath:db/h2/V001__sequences.sql,classpath:db/h2/V002__catalog_tables.sql,classpath:db/h2/V003__calendar_tables.sql,classpath:db/h2/V004__transaction_tables.sql,classpath:db/h2/V005__detail_tables.sql,classpath:db/h2/V006__balance_tables.sql,classpath:db/h2/V007__constraints.sql,classpath:db/h2/V008__indexes.sql
-      data-locations: classpath:db/h2/V009__initial_data.sql
+      mode: never
 
   # Perfiles activos
   profiles:
@@ -68,7 +67,7 @@ spring:
   
   jpa:
     hibernate:
-      ddl-auto: none
+      ddl-auto: create-drop
     show-sql: true
 
 ---

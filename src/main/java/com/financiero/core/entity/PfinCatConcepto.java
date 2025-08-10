@@ -71,11 +71,6 @@ public class PfinCatConcepto {
     @OneToMany(mappedBy = "concepto", fetch = FetchType.LAZY)
     private List<PfinMovimientoDet> movimientosDetalle;
 
-    /**
-     * Plantillas de concepto que usan este concepto
-     */
-    @OneToMany(mappedBy = "concepto", fetch = FetchType.LAZY)
-    private List<PfinPlantillaConcepto> plantillas;
 
     // Métodos de conveniencia
 

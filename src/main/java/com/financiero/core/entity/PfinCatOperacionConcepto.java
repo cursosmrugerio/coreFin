@@ -65,6 +65,12 @@ public class PfinCatOperacionConcepto {
     @Column(name = "B_AUTOMATICO", length = 1, nullable = false)
     private String bAutomatico = "S";
 
+    /**
+     * Monto fijo para conceptos que no se calculan por porcentaje
+     */
+    @Column(name = "MONTO_FIJO", precision = 15, scale = 4)
+    private BigDecimal montoFijo;
+
     @Column(name = "F_CREACION", nullable = false)
     private LocalDate fCreacion;
 
