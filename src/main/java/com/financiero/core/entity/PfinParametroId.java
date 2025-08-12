@@ -14,13 +14,13 @@ public class PfinParametroId implements Serializable {
     
     private String cveGpoEmpresa;
     private String cveEmpresa;
-    private String cveParametro;
+    private String cveMedio;
     
     public PfinParametroId() {}
     
-    public PfinParametroId(String cveGpoEmpresa, String cveEmpresa, String cveParametro) {
+    public PfinParametroId(String cveGpoEmpresa, String cveEmpresa, String cveMedio) {
         this.cveGpoEmpresa = cveGpoEmpresa;
         this.cveEmpresa = cveEmpresa;
-        this.cveParametro = cveParametro;
+        this.cveMedio = cveMedio;
     }
 }

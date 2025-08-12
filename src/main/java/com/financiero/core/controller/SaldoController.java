@@ -15,6 +15,14 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 /**
  * Controlador REST para gestión de saldos y consultas financieras.
  * Proporciona endpoints para consultar saldos actuales, históricos y estadísticas.
@@ -24,19 +32,31 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Slf4j
 @CrossOrigin(origins = "*")
+@Tag(name = "Saldos", description = "Gestión y consulta de saldos, bloqueos y verificación de fondos")
 public class SaldoController {
 
     private final SaldoService saldoService;
 
-    /**
-     * Obtener saldo actual de una cuenta, concepto y divisa específica
-     */
+    @Operation(
+        summary = "Obtener saldo actual",
+        description = "Consulta el saldo actual de una cuenta para un concepto y divisa específicos. " +
+                     "Este es el saldo que incluye todos los movimientos procesados reales (estado PR)."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Saldo obtenido exitosamente"),
+        @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
     @GetMapping("/{gpoEmpresa}/{empresa}/{idCuenta}/{divisa}/{concepto}/actual")
     public ResponseEntity<?> obtenerSaldoActual(
+            @Parameter(description = "Código del grupo de empresa", example = "001")
             @PathVariable String gpoEmpresa,
+            @Parameter(description = "Código de la empresa", example = "001")
             @PathVariable String empresa,
+            @Parameter(description = "ID de la cuenta", example = "12345")
             @PathVariable Long idCuenta,
+            @Parameter(description = "Código de divisa", example = "MXN")
             @PathVariable String divisa,
+            @Parameter(description = "Código del concepto", example = "PRINCIPAL")
             @PathVariable String concepto) {
         
         try {
@@ -110,13 +130,22 @@ public class SaldoController {
         }
     }
 
-    /**
-     * Verificar si hay fondos suficientes para una operación
-     */
+    @Operation(
+        summary = "Verificar fondos suficientes",
+        description = "Valida si una cuenta tiene fondos suficientes para realizar una operación. " +
+                     "Considera el saldo disponible (actual - bloqueado) más el límite de crédito autorizado."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Verificación realizada exitosamente"),
+        @ApiResponse(responseCode = "400", description = "Parámetros inválidos")
+    })
     @PostMapping("/{gpoEmpresa}/{empresa}/verificar-fondos")
     public ResponseEntity<?> verificarFondosSuficientes(
+            @Parameter(description = "Código del grupo de empresa", example = "001")
             @PathVariable String gpoEmpresa,
+            @Parameter(description = "Código de la empresa", example = "001")
             @PathVariable String empresa,
+            @Parameter(description = "Datos: idCuenta, divisa, concepto, monto a verificar")
             @RequestBody Map<String, Object> request) {
         
         try {
@@ -143,13 +172,23 @@ public class SaldoController {
         }
     }
 
-    /**
-     * Bloquear saldo
-     */
+    @Operation(
+        summary = "Bloquear saldo",
+        description = "Bloquea una cantidad específica del saldo para reservar fondos. " +
+                     "El saldo bloqueado no estará disponible para otras operaciones hasta desbloquearse. " +
+                     "⚠️ Solo se puede bloquear si hay fondos suficientes."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Saldo bloqueado exitosamente"),
+        @ApiResponse(responseCode = "400", description = "Fondos insuficientes o parámetros inválidos")
+    })
     @PostMapping("/{gpoEmpresa}/{empresa}/bloquear")
     public ResponseEntity<?> bloquearSaldo(
+            @Parameter(description = "Código del grupo de empresa", example = "001")
             @PathVariable String gpoEmpresa,
+            @Parameter(description = "Código de la empresa", example = "001")
             @PathVariable String empresa,
+            @Parameter(description = "Datos: idCuenta, divisa, concepto, monto, usuario")
             @RequestBody Map<String, Object> request) {
         
         try {

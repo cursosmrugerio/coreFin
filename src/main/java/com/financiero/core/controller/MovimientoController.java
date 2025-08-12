@@ -17,6 +17,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 /**
  * Controlador REST para gestión de movimientos definitivos.
  * Maneja el procesamiento de pre-movimientos a movimientos que SÍ afectan saldos.
@@ -26,18 +34,33 @@ import java.util.Optional;
 @RequiredArgsConstructor
 @Slf4j
 @CrossOrigin(origins = "*")
+@Tag(name = "Movimientos", description = "Gestión de transacciones definitivas que SÍ afectan saldos")
 public class MovimientoController {
 
     private final MovimientoService movimientoService;
 
-    /**
-     * Procesar un pre-movimiento convirtiéndolo en movimiento definitivo
-     */
+    @Operation(
+        summary = "Procesar pre-movimiento",
+        description = "Convierte un pre-movimiento en movimiento definitivo. " +
+                     "Cambia el estado del pre-movimiento a 'PV' y crea el movimiento en estado 'PV' (Procesado Virtual). " +
+                     "Aún no afecta saldos hasta confirmarse."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Movimiento creado exitosamente",
+            content = @Content(schema = @Schema(implementation = PfinMovimiento.class))),
+        @ApiResponse(responseCode = "400", description = "Pre-movimiento no válido o error en datos"),
+        @ApiResponse(responseCode = "404", description = "Pre-movimiento no encontrado"),
+        @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
     @PostMapping("/{gpoEmpresa}/{empresa}/procesar/{idPreMovimiento}")
     public ResponseEntity<?> procesarPreMovimiento(
+            @Parameter(description = "Código del grupo de empresa", example = "001")
             @PathVariable String gpoEmpresa,
+            @Parameter(description = "Código de la empresa", example = "001")
             @PathVariable String empresa,
+            @Parameter(description = "ID del pre-movimiento a procesar", example = "1")
             @PathVariable Long idPreMovimiento,
+            @Parameter(description = "Usuario que procesa la operación")
             @RequestBody Map<String, String> request) {
         
         try {
@@ -61,14 +84,28 @@ public class MovimientoController {
         }
     }
 
-    /**
-     * Confirmar un movimiento procesado virtual (PV → PR)
-     */
+    @Operation(
+        summary = "Confirmar movimiento (PV → PR)",
+        description = "Confirma un movimiento procesado virtual convirtiéndolo en definitivo. " +
+                     "⚠️ **IMPORTANTE**: Esta operación AFECTA SALDOS automáticamente. " +
+                     "El movimiento pasa a estado 'PR' (Procesado Real) y solo puede cancelarse mediante reversa."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Movimiento confirmado y saldos actualizados",
+            content = @Content(schema = @Schema(implementation = PfinMovimiento.class))),
+        @ApiResponse(responseCode = "400", description = "Movimiento no puede confirmarse o fecha inválida"),
+        @ApiResponse(responseCode = "404", description = "Movimiento no encontrado"),
+        @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
     @PutMapping("/{gpoEmpresa}/{empresa}/{idMovimiento}/confirmar")
     public ResponseEntity<?> confirmarMovimiento(
+            @Parameter(description = "Código del grupo de empresa", example = "001")
             @PathVariable String gpoEmpresa,
+            @Parameter(description = "Código de la empresa", example = "001")
             @PathVariable String empresa,
+            @Parameter(description = "ID del movimiento a confirmar", example = "1")
             @PathVariable Long idMovimiento,
+            @Parameter(description = "Usuario que confirma la operación")
             @RequestBody Map<String, String> request) {
         
         try {
@@ -125,14 +162,27 @@ public class MovimientoController {
         }
     }
 
-    /**
-     * Cancelar un movimiento procesado real (genera movimiento de reversa)
-     */
+    @Operation(
+        summary = "Cancelar movimiento real (PR → CA)",
+        description = "Cancela un movimiento procesado real generando automáticamente un movimiento de reversa. " +
+                     "Esta operación REVIERTE EL IMPACTO EN SALDOS creando una transacción contraria. " +
+                     "Ambos movimientos (original y reversa) quedan en el historial para auditoría."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Movimiento cancelado y reversa creada"),
+        @ApiResponse(responseCode = "400", description = "Movimiento no puede cancelarse"),
+        @ApiResponse(responseCode = "404", description = "Movimiento no encontrado"),
+        @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
     @PutMapping("/{gpoEmpresa}/{empresa}/{idMovimiento}/cancelar")
     public ResponseEntity<?> cancelarMovimientoReal(
+            @Parameter(description = "Código del grupo de empresa", example = "001")
             @PathVariable String gpoEmpresa,
+            @Parameter(description = "Código de la empresa", example = "001")
             @PathVariable String empresa,
+            @Parameter(description = "ID del movimiento a cancelar", example = "1")
             @PathVariable Long idMovimiento,
+            @Parameter(description = "Usuario y motivo de la cancelación")
             @RequestBody Map<String, String> request) {
         
         try {

@@ -14,13 +14,28 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/api/database")
+@Tag(name = "Utilidades", description = "Herramientas de validación y diagnóstico del sistema")
 public class DatabaseValidationController {
 
     @Autowired
     private DataSource dataSource;
 
+    @Operation(
+        summary = "Validar Base de Datos",
+        description = "Ejecuta una validación completa de la base de datos incluyendo: " +
+                     "verificación de tablas, conteo de registros, estado de secuencias y datos de ejemplo. " +
+                     "🔧 **Herramienta de diagnóstico** para verificar la integridad del sistema."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Validación completada (revisar campo status)")
+    })
     @GetMapping("/validate")
     public Map<String, Object> validateDatabase() {
         Map<String, Object> result = new HashMap<>();

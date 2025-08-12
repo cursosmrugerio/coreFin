@@ -35,6 +35,8 @@ public class PreMovimientoService {
     private final PfinCatConceptoRepository conceptoRepository;
     private final PfinCatOperacionConceptoRepositoryMinimal operacionConceptoRepository;
     private final PfinParametroRepository parametroRepository;
+    private final ParametroService parametroService;
+    private final CalendarioService calendarioService;
 
     /**
      * Crea un nuevo pre-movimiento con validaciones completas
@@ -59,9 +61,12 @@ public class PreMovimientoService {
         // Validar operación existe y está activa
         PfinCatOperacion operacion = validarOperacion(cveGpoEmpresa, cveEmpresa, preMovimiento.getCveOperacion());
         
+        // Validar fecha de operación contra fecha del sistema
+        validarFechaOperacion(cveGpoEmpresa, cveEmpresa, preMovimiento.getFOperacion());
+        
         // Establecer fecha de liquidación si no se proporcionó
         if (preMovimiento.getFLiquidacion() == null) {
-            preMovimiento.setFLiquidacion(calcularFechaLiquidacion(preMovimiento.getFOperacion()));
+            preMovimiento.setFLiquidacion(calcularFechaLiquidacion(cveGpoEmpresa, cveEmpresa, preMovimiento.getFOperacion()));
         }
 
         // Establecer estado inicial
@@ -259,6 +264,62 @@ public class PreMovimientoService {
             preMovimientoRepository.sumImportesByEstado(cveGpoEmpresa, cveEmpresa, "NP")
         };
     }
+    
+    /**
+     * Crear pre-movimiento usando fecha del sistema como fecha de operación
+     */
+    public PfinPreMovimiento crearPreMovimientoConFechaSistema(String cveGpoEmpresa, String cveEmpresa,
+                                                              PfinPreMovimiento preMovimiento) {
+        LocalDate fechaSistema = parametroService.dameFechaSistema(cveGpoEmpresa, cveEmpresa);
+        preMovimiento.setFOperacion(fechaSistema);
+        
+        return crearPreMovimiento(cveGpoEmpresa, cveEmpresa, preMovimiento);
+    }
+    
+    /**
+     * Obtiene información del estado del sistema para la empresa
+     */
+    @Transactional(readOnly = true)
+    public InformacionSistema obtenerInformacionSistema(String cveGpoEmpresa, String cveEmpresa) {
+        ParametroService.EstadoSistema estadoSistema = parametroService.obtenerEstadoSistema(cveGpoEmpresa, cveEmpresa);
+        CalendarioService.InformacionCalendario infoCalendario = calendarioService.obtenerInformacionCalendario(cveGpoEmpresa, cveEmpresa);
+        
+        return InformacionSistema.builder()
+                .fechaSistema(estadoSistema.getFechaSistema())
+                .fechaReal(estadoSistema.getFechaReal())
+                .diferenciaDias(estadoSistema.getDiferenciaDias())
+                .puedeOperar(estadoSistema.isPuedeOperar() && infoCalendario.isPuedeOperar())
+                .esDiaHabil(infoCalendario.isEsDiaHabil())
+                .proximoDiaHabil(infoCalendario.getProximoDiaHabil())
+                .modoOperacion(estadoSistema.getModoOperacion())
+                .build();
+    }
+    
+    /**
+     * Valida si se pueden crear pre-movimientos en el estado actual del sistema
+     */
+    @Transactional(readOnly = true)
+    public boolean puedeCrearPreMovimientos(String cveGpoEmpresa, String cveEmpresa) {
+        InformacionSistema info = obtenerInformacionSistema(cveGpoEmpresa, cveEmpresa);
+        return info.isPuedeOperar() && info.isEsDiaHabil();
+    }
+    
+    /**
+     * Obtener fecha de liquidación recomendada para una operación
+     */
+    @Transactional(readOnly = true)
+    public LocalDate obtenerFechaLiquidacionRecomendada(String cveGpoEmpresa, String cveEmpresa, String cveOperacion) {
+        LocalDate fechaSistema = parametroService.dameFechaSistema(cveGpoEmpresa, cveEmpresa);
+        
+        // Por defecto, T+0 (mismo día) si es hábil, sino próximo día hábil
+        LocalDate fechaRecomendada = calendarioService.esDiaHabil(cveGpoEmpresa, cveEmpresa, fechaSistema) ? 
+            fechaSistema : calendarioService.obtenerProximoDiaHabil(cveGpoEmpresa, cveEmpresa, fechaSistema);
+            
+        // Aquí se podría implementar lógica específica por tipo de operación
+        // Por ejemplo: instrumentos de renta fija T+2, divisas T+2, etc.
+        
+        return fechaRecomendada;
+    }
 
     // ============ MÉTODOS PRIVADOS DE VALIDACIÓN ============
 
@@ -299,10 +360,28 @@ public class PreMovimientoService {
         return preMovimientoRepository.findNextId(cveGpoEmpresa, cveEmpresa);
     }
 
-    private LocalDate calcularFechaLiquidacion(LocalDate fechaOperacion) {
-        // Por defecto, fecha de liquidación = fecha de operación
-        // Aquí se integraría con el servicio de días hábiles
-        return fechaOperacion;
+    private LocalDate calcularFechaLiquidacion(String cveGpoEmpresa, String cveEmpresa, LocalDate fechaOperacion) {
+        // Por defecto, usar la misma fecha de operación si es día hábil
+        if (calendarioService.esDiaHabil(cveGpoEmpresa, cveEmpresa, fechaOperacion)) {
+            return fechaOperacion;
+        } else {
+            // Si no es día hábil, usar el próximo día hábil
+            return calendarioService.obtenerProximoDiaHabil(cveGpoEmpresa, cveEmpresa, fechaOperacion);
+        }
+    }
+    
+    /**
+     * Valida que la fecha de operación sea consistente con la fecha del sistema
+     */
+    private void validarFechaOperacion(String cveGpoEmpresa, String cveEmpresa, LocalDate fechaOperacion) {
+        if (!calendarioService.validarFechaOperacion(cveGpoEmpresa, cveEmpresa, fechaOperacion)) {
+            LocalDate fechaSistema = parametroService.dameFechaSistema(cveGpoEmpresa, cveEmpresa);
+            throw new CoreFinancieroException(String.format(
+                "Fecha de operación inválida: %s. Fecha del sistema: %s. " +
+                "La fecha de operación no puede ser futura ni más de 30 días atrás.",
+                fechaOperacion, fechaSistema
+            ));
+        }
     }
 
     private List<PfinPreMovimientoDet> generarConceptosAutomaticos(PfinPreMovimiento preMovimiento, PfinCatOperacion operacion) {
@@ -387,5 +466,20 @@ public class PreMovimientoService {
         if (preMovimiento.getFLiquidacion().isBefore(LocalDate.now())) {
             throw new CoreFinancieroException("La fecha de liquidación no puede ser anterior a hoy");
         }
+    }
+    
+    /**
+     * Clase para representar información completa del sistema
+     */
+    @lombok.Builder
+    @lombok.Data
+    public static class InformacionSistema {
+        private LocalDate fechaSistema;
+        private LocalDate fechaReal;
+        private int diferenciaDias;
+        private boolean puedeOperar;
+        private boolean esDiaHabil;
+        private LocalDate proximoDiaHabil;
+        private String modoOperacion;
     }
 }

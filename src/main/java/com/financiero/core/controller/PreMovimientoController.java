@@ -20,6 +20,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 /**
  * Controlador REST para gestión de pre-movimientos (intenciones de transacción).
  * Expone endpoints para el manejo completo del ciclo de vida de pre-movimientos.
@@ -29,17 +37,29 @@ import java.util.Optional;
 @RequiredArgsConstructor
 @Slf4j
 @CrossOrigin(origins = "*")
+@Tag(name = "Pre-movimientos", description = "Gestión de intenciones de transacción que NO afectan saldos")
 public class PreMovimientoController {
 
     private final PreMovimientoService preMovimientoService;
 
-    /**
-     * Crear un nuevo pre-movimiento
-     */
+    @Operation(
+        summary = "Crear nuevo pre-movimiento",
+        description = "Crea una nueva intención de transacción en estado 'NP' (No Procesado). " +
+                     "Genera automáticamente los conceptos según la configuración de la operación."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Pre-movimiento creado exitosamente",
+            content = @Content(schema = @Schema(implementation = PfinPreMovimiento.class))),
+        @ApiResponse(responseCode = "400", description = "Error en los datos de entrada"),
+        @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
     @PostMapping("/{gpoEmpresa}/{empresa}")
     public ResponseEntity<?> crearPreMovimiento(
+            @Parameter(description = "Código del grupo de empresa", example = "001")
             @PathVariable String gpoEmpresa,
+            @Parameter(description = "Código de la empresa", example = "001") 
             @PathVariable String empresa,
+            @Parameter(description = "Datos del pre-movimiento a crear")
             @Valid @RequestBody PfinPreMovimiento preMovimiento) {
         
         try {
@@ -57,13 +77,23 @@ public class PreMovimientoController {
         }
     }
 
-    /**
-     * Obtener un pre-movimiento por ID
-     */
+    @Operation(
+        summary = "Obtener pre-movimiento por ID",
+        description = "Consulta un pre-movimiento específico por su identificador único."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Pre-movimiento encontrado",
+            content = @Content(schema = @Schema(implementation = PfinPreMovimiento.class))),
+        @ApiResponse(responseCode = "404", description = "Pre-movimiento no encontrado"),
+        @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
     @GetMapping("/{gpoEmpresa}/{empresa}/{idPreMovimiento}")
     public ResponseEntity<?> obtenerPreMovimiento(
+            @Parameter(description = "Código del grupo de empresa", example = "001")
             @PathVariable String gpoEmpresa,
+            @Parameter(description = "Código de la empresa", example = "001")
             @PathVariable String empresa,
+            @Parameter(description = "ID único del pre-movimiento", example = "1")
             @PathVariable Long idPreMovimiento) {
         
         try {
@@ -184,14 +214,28 @@ public class PreMovimientoController {
         }
     }
 
-    /**
-     * Cambiar estado de un pre-movimiento
-     */
+    @Operation(
+        summary = "Cambiar estado del pre-movimiento",
+        description = "Cambia el estado del pre-movimiento siguiendo las reglas de transición: " +
+                     "NP → PV, NP → PR, NP → CA, PV → PR, PV → CA, PR → CA. " +
+                     "Un estado CA (Cancelado) es irreversible."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Estado cambiado exitosamente",
+            content = @Content(schema = @Schema(implementation = PfinPreMovimiento.class))),
+        @ApiResponse(responseCode = "400", description = "Transición de estado no válida"),
+        @ApiResponse(responseCode = "404", description = "Pre-movimiento no encontrado"),
+        @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
     @PutMapping("/{gpoEmpresa}/{empresa}/{idPreMovimiento}/estado")
     public ResponseEntity<?> cambiarEstado(
+            @Parameter(description = "Código del grupo de empresa", example = "001")
             @PathVariable String gpoEmpresa,
+            @Parameter(description = "Código de la empresa", example = "001")
             @PathVariable String empresa,
+            @Parameter(description = "ID único del pre-movimiento", example = "1")
             @PathVariable Long idPreMovimiento,
+            @Parameter(description = "Estado: 'PV' (Procesado Virtual), 'PR' (Procesado Real), 'CA' (Cancelado) y usuario")
             @RequestBody Map<String, String> request) {
         
         try {

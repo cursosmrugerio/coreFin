@@ -30,6 +30,7 @@ public class CalendarioService {
 
     private final PfinDiaFestivoRepository diaFestivoRepository;
     private final PfinDiaLiquidacionRepository diaLiquidacionRepository;
+    private final ParametroService parametroService;
     
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HHmm");
 
@@ -129,6 +130,15 @@ public class CalendarioService {
         return diasHabiles;
     }
 
+    /**
+     * Verifica si se puede operar en el horario actual usando la fecha del sistema
+     */
+    @Transactional(readOnly = true)
+    public boolean puedeOperar(String cveGpoEmpresa, String cveEmpresa) {
+        LocalDate fechaSistema = parametroService.dameFechaSistema(cveGpoEmpresa, cveEmpresa);
+        return puedeOperar(cveGpoEmpresa, cveEmpresa, fechaSistema, LocalDateTime.now());
+    }
+    
     /**
      * Verifica si se puede operar en el horario actual
      */
@@ -435,6 +445,79 @@ public class CalendarioService {
     }
 
     /**
+     * Obtiene la fecha del sistema
+     */
+    @Transactional(readOnly = true)
+    public LocalDate obtenerFechaSistema(String cveGpoEmpresa, String cveEmpresa) {
+        return parametroService.dameFechaSistema(cveGpoEmpresa, cveEmpresa);
+    }
+    
+    /**
+     * Verifica si la fecha del sistema es día hábil
+     */
+    @Transactional(readOnly = true)
+    public boolean fechaSistemaEsDiaHabil(String cveGpoEmpresa, String cveEmpresa) {
+        LocalDate fechaSistema = parametroService.dameFechaSistema(cveGpoEmpresa, cveEmpresa);
+        return esDiaHabil(cveGpoEmpresa, cveEmpresa, fechaSistema);
+    }
+    
+    /**
+     * Obtiene el próximo día hábil desde la fecha del sistema
+     */
+    @Transactional(readOnly = true)
+    public LocalDate obtenerProximoDiaHabilDesdeSistema(String cveGpoEmpresa, String cveEmpresa) {
+        LocalDate fechaSistema = parametroService.dameFechaSistema(cveGpoEmpresa, cveEmpresa);
+        return obtenerProximoDiaHabil(cveGpoEmpresa, cveEmpresa, fechaSistema);
+    }
+    
+    /**
+     * Calcula fecha de liquidación desde la fecha del sistema
+     */
+    @Transactional(readOnly = true)
+    public LocalDate calcularFechaLiquidacionDesdeSistema(String cveGpoEmpresa, String cveEmpresa, int diasHabiles) {
+        LocalDate fechaSistema = parametroService.dameFechaSistema(cveGpoEmpresa, cveEmpresa);
+        return agregarDiasHabiles(cveGpoEmpresa, cveEmpresa, fechaSistema, diasHabiles);
+    }
+    
+    /**
+     * Valida que una fecha de operación sea válida respecto a la fecha del sistema
+     */
+    @Transactional(readOnly = true)
+    public boolean validarFechaOperacion(String cveGpoEmpresa, String cveEmpresa, LocalDate fechaOperacion) {
+        LocalDate fechaSistema = parametroService.dameFechaSistema(cveGpoEmpresa, cveEmpresa);
+        
+        // La fecha de operación no puede ser futura respecto a la fecha del sistema
+        if (fechaOperacion.isAfter(fechaSistema)) {
+            return false;
+        }
+        
+        // No puede ser más de 30 días atrás (regla de negocio)
+        LocalDate fechaMinima = fechaSistema.minusDays(30);
+        return !fechaOperacion.isBefore(fechaMinima);
+    }
+    
+    /**
+     * Obtiene información completa del calendario del sistema
+     */
+    @Transactional(readOnly = true)
+    public InformacionCalendario obtenerInformacionCalendario(String cveGpoEmpresa, String cveEmpresa) {
+        LocalDate fechaSistema = parametroService.dameFechaSistema(cveGpoEmpresa, cveEmpresa);
+        LocalDate fechaReal = LocalDate.now();
+        boolean esDiaHabil = esDiaHabil(cveGpoEmpresa, cveEmpresa, fechaSistema);
+        LocalDate proximoDiaHabil = esDiaHabil ? fechaSistema : obtenerProximoDiaHabil(cveGpoEmpresa, cveEmpresa, fechaSistema);
+        boolean puedeOperar = puedeOperar(cveGpoEmpresa, cveEmpresa);
+        
+        return InformacionCalendario.builder()
+                .fechaSistema(fechaSistema)
+                .fechaReal(fechaReal)
+                .diferenciaDias((int) (fechaSistema.toEpochDay() - fechaReal.toEpochDay()))
+                .esDiaHabil(esDiaHabil)
+                .proximoDiaHabil(proximoDiaHabil)
+                .puedeOperar(puedeOperar)
+                .build();
+    }
+    
+    /**
      * Generar calendario del mes
      */
     @Transactional(readOnly = true)
@@ -464,6 +547,20 @@ public class CalendarioService {
         calendario.put("totalDias", dias.size());
         
         return calendario;
+    }
+    
+    /**
+     * Clase para representar información completa del calendario del sistema
+     */
+    @lombok.Builder
+    @lombok.Data
+    public static class InformacionCalendario {
+        private LocalDate fechaSistema;
+        private LocalDate fechaReal;
+        private int diferenciaDias;
+        private boolean esDiaHabil;
+        private LocalDate proximoDiaHabil;
+        private boolean puedeOperar;
     }
 }
 

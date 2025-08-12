@@ -8,13 +8,24 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDateTime;
 import java.util.Map;
 
-/**
- * Controlador de salud básico para verificar que el sistema esté funcionando
- */
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/api/health")
+@Tag(name = "Sistema", description = "Monitoreo de salud y estado del sistema")
 public class HealthController {
     
+    @Operation(
+        summary = "Health Check General",
+        description = "Verifica el estado general del sistema Core Financiero. " +
+                     "Retorna información básica del servicio y timestamp actual."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Sistema operativo correctamente")
+    })
     @GetMapping
     public ResponseEntity<Map<String, Object>> health() {
         return ResponseEntity.ok(Map.of(
