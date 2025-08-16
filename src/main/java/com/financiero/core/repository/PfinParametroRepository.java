@@ -36,7 +36,11 @@ public interface PfinParametroRepository extends JpaRepository<PfinParametro, Pf
     /**
      * Busca parámetros activos por empresa
      */
-    List<PfinParametro> findByCveGpoEmpresaAndCveEmpresaAndBActivo(String cveGpoEmpresa, String cveEmpresa, String bActivo);
+    @Query("SELECT p FROM PfinParametro p WHERE p.cveGpoEmpresa = :cveGpoEmpresa " +
+           "AND p.cveEmpresa = :cveEmpresa AND p.bActivo = :bActivo")
+    List<PfinParametro> findByCveGpoEmpresaAndCveEmpresaAndBActivo(@Param("cveGpoEmpresa") String cveGpoEmpresa, 
+                                                                   @Param("cveEmpresa") String cveEmpresa, 
+                                                                   @Param("bActivo") String bActivo);
 
     /**
      * Verifica si existe el parámetro

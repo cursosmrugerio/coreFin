@@ -1,0 +1,298 @@
+-- =====================================================================================
+-- V011__datos_configuracion_mejorada.sql
+-- Core Financiero - Datos de Configuración Automática Mejorada
+-- 
+-- Propósito: Actualizar y mejorar los datos de configuración operación-concepto
+-- según especificaciones del documento mejora-relacion-operacion-concepto.md
+-- =====================================================================================
+
+-- =====================================================================================
+-- ACTUALIZAR CONFIGURACIONES EXISTENTES CON NUEVOS CAMPOS
+-- =====================================================================================
+
+-- Actualizar configuraciones existentes para agregar campos B_OBLIGATORIO
+UPDATE PFIN_CAT_OPERACION_CONCEPTO 
+SET B_OBLIGATORIO = 'S', 
+    B_AUTOMATICO = 'S'
+WHERE B_OBLIGATORIO IS NULL OR B_AUTOMATICO IS NULL;
+
+-- =====================================================================================
+-- CONFIGURACIONES AVANZADAS SEGÚN DOCUMENTO
+-- =====================================================================================
+
+-- Eliminar configuraciones simples para reemplazar con configuraciones avanzadas
+DELETE FROM PFIN_CAT_OPERACION_CONCEPTO WHERE CVE_OPERACION = 'FACTURA_VENTA';
+DELETE FROM PFIN_CAT_OPERACION_CONCEPTO WHERE CVE_OPERACION = 'PAGO_PRESTAMO';
+DELETE FROM PFIN_CAT_OPERACION_CONCEPTO WHERE CVE_OPERACION = 'INTERES_MORA';
+
+-- =====================================================================================
+-- CONFIGURACIÓN AVANZADA PARA FACTURA_VENTA
+-- =====================================================================================
+-- Implementa el ejemplo del documento: Subtotal 86.21% + IVA calculado con fórmula
+
+INSERT INTO PFIN_CAT_OPERACION_CONCEPTO (
+    CVE_GPO_EMPRESA, CVE_EMPRESA, CVE_OPERACION, CVE_CONCEPTO, 
+    B_OBLIGATORIO, PORCENTAJE, ORDEN, FORMULA_CALCULO, B_ACTIVO, F_CREACION, 
+    CVE_USUARIO_CREACION, B_AUTOMATICO, MONTO_FIJO
+) VALUES (
+    '001', '001', 'FACTURA_VENTA', 'SUBTOTAL', 
+    'S',           -- B_OBLIGATORIO: Siempre obligatorio
+    86.21,         -- PORCENTAJE: 86.21% del total
+    1,             -- ORDEN: Primero
+    NULL,          -- FORMULA_CALCULO: Sin fórmula (porcentaje directo)
+    'S',           -- B_ACTIVO
+    CURRENT_DATE,  -- F_CREACION
+    'SYSTEM',      -- CVE_USUARIO_CREACION
+    'S',           -- B_AUTOMATICO: Se genera automáticamente
+    NULL           -- MONTO_FIJO: No usa monto fijo
+);
+
+INSERT INTO PFIN_CAT_OPERACION_CONCEPTO (
+    CVE_GPO_EMPRESA, CVE_EMPRESA, CVE_OPERACION, CVE_CONCEPTO, 
+    B_OBLIGATORIO, PORCENTAJE, ORDEN, FORMULA_CALCULO, B_ACTIVO, F_CREACION, 
+    CVE_USUARIO_CREACION, B_AUTOMATICO, MONTO_FIJO
+) VALUES (
+    '001', '001', 'FACTURA_VENTA', 'IVA', 
+    'S',                    -- B_OBLIGATORIO: Siempre obligatorio
+    NULL,                   -- PORCENTAJE: No usa porcentaje (usa fórmula)
+    2,                      -- ORDEN: Segundo
+    'SUBTOTAL * 0.16',      -- FORMULA_CALCULO: 16% del subtotal
+    'S',                    -- B_ACTIVO
+    CURRENT_DATE,           -- F_CREACION
+    'SYSTEM',               -- CVE_USUARIO_CREACION
+    'S',                    -- B_AUTOMATICO
+    NULL                    -- MONTO_FIJO
+);
+
+-- =====================================================================================
+-- CONFIGURACIÓN AVANZADA PARA PAGO_PRESTAMO
+-- =====================================================================================
+-- Implementa el ejemplo del documento: Capital 70% + Interés 25.86% + IVA sobre interés
+
+INSERT INTO PFIN_CAT_OPERACION_CONCEPTO (
+    CVE_GPO_EMPRESA, CVE_EMPRESA, CVE_OPERACION, CVE_CONCEPTO, 
+    B_OBLIGATORIO, PORCENTAJE, ORDEN, FORMULA_CALCULO, B_ACTIVO, F_CREACION, 
+    CVE_USUARIO_CREACION, B_AUTOMATICO, MONTO_FIJO
+) VALUES (
+    '001', '001', 'PAGO_PRESTAMO', 'CAPITAL', 
+    'S',           -- B_OBLIGATORIO
+    70.00,         -- PORCENTAJE: 70% del total
+    1,             -- ORDEN: Primero
+    NULL,          -- FORMULA_CALCULO
+    'S',           -- B_ACTIVO
+    CURRENT_DATE,  -- F_CREACION
+    'SYSTEM',      -- CVE_USUARIO_CREACION
+    'S',           -- B_AUTOMATICO
+    NULL           -- MONTO_FIJO
+);
+
+INSERT INTO PFIN_CAT_OPERACION_CONCEPTO (
+    CVE_GPO_EMPRESA, CVE_EMPRESA, CVE_OPERACION, CVE_CONCEPTO, 
+    B_OBLIGATORIO, PORCENTAJE, ORDEN, FORMULA_CALCULO, B_ACTIVO, F_CREACION, 
+    CVE_USUARIO_CREACION, B_AUTOMATICO, MONTO_FIJO
+) VALUES (
+    '001', '001', 'PAGO_PRESTAMO', 'INTERES', 
+    'S',           -- B_OBLIGATORIO
+    25.86,         -- PORCENTAJE: 25.86% del total
+    2,             -- ORDEN: Segundo
+    NULL,          -- FORMULA_CALCULO
+    'S',           -- B_ACTIVO
+    CURRENT_DATE,  -- F_CREACION
+    'SYSTEM',      -- CVE_USUARIO_CREACION
+    'S',           -- B_AUTOMATICO
+    NULL           -- MONTO_FIJO
+);
+
+INSERT INTO PFIN_CAT_OPERACION_CONCEPTO (
+    CVE_GPO_EMPRESA, CVE_EMPRESA, CVE_OPERACION, CVE_CONCEPTO, 
+    B_OBLIGATORIO, PORCENTAJE, ORDEN, FORMULA_CALCULO, B_ACTIVO, F_CREACION, 
+    CVE_USUARIO_CREACION, B_AUTOMATICO, MONTO_FIJO
+) VALUES (
+    '001', '001', 'PAGO_PRESTAMO', 'IVA_INTERES', 
+    'S',                    -- B_OBLIGATORIO
+    NULL,                   -- PORCENTAJE: No usa porcentaje
+    3,                      -- ORDEN: Tercero
+    'INTERES * 0.16',       -- FORMULA_CALCULO: 16% del interés
+    'S',                    -- B_ACTIVO
+    CURRENT_DATE,           -- F_CREACION
+    'SYSTEM',               -- CVE_USUARIO_CREACION
+    'S',                    -- B_AUTOMATICO
+    NULL                    -- MONTO_FIJO
+);
+
+-- =====================================================================================
+-- CONFIGURACIÓN AVANZADA PARA INTERES_MORA
+-- =====================================================================================
+-- Implementa el ejemplo del documento: Mora 86.21% + IVA sobre mora
+
+INSERT INTO PFIN_CAT_OPERACION_CONCEPTO (
+    CVE_GPO_EMPRESA, CVE_EMPRESA, CVE_OPERACION, CVE_CONCEPTO, 
+    B_OBLIGATORIO, PORCENTAJE, ORDEN, FORMULA_CALCULO, B_ACTIVO, F_CREACION, 
+    CVE_USUARIO_CREACION, B_AUTOMATICO, MONTO_FIJO
+) VALUES (
+    '001', '001', 'INTERES_MORA', 'MORA', 
+    'S',           -- B_OBLIGATORIO
+    86.21,         -- PORCENTAJE: 86.21% del total
+    1,             -- ORDEN: Primero
+    NULL,          -- FORMULA_CALCULO
+    'S',           -- B_ACTIVO
+    CURRENT_DATE,  -- F_CREACION
+    'SYSTEM',      -- CVE_USUARIO_CREACION
+    'S',           -- B_AUTOMATICO
+    NULL           -- MONTO_FIJO
+);
+
+INSERT INTO PFIN_CAT_OPERACION_CONCEPTO (
+    CVE_GPO_EMPRESA, CVE_EMPRESA, CVE_OPERACION, CVE_CONCEPTO, 
+    B_OBLIGATORIO, PORCENTAJE, ORDEN, FORMULA_CALCULO, B_ACTIVO, F_CREACION, 
+    CVE_USUARIO_CREACION, B_AUTOMATICO, MONTO_FIJO
+) VALUES (
+    '001', '001', 'INTERES_MORA', 'IVA_INTERES', 
+    'S',                    -- B_OBLIGATORIO
+    NULL,                   -- PORCENTAJE: No usa porcentaje
+    2,                      -- ORDEN: Segundo
+    'MORA * 0.16',          -- FORMULA_CALCULO: 16% de la mora
+    'S',                    -- B_ACTIVO
+    CURRENT_DATE,           -- F_CREACION
+    'SYSTEM',               -- CVE_USUARIO_CREACION
+    'S',                    -- B_AUTOMATICO
+    NULL                    -- MONTO_FIJO
+);
+
+-- =====================================================================================
+-- CONFIGURACIONES ADICIONALES PARA CASOS DE USO COMPLEJOS
+-- =====================================================================================
+
+-- Configuración para transferencia internacional con comisiones
+INSERT INTO PFIN_CAT_OPERACION_CONCEPTO (
+    CVE_GPO_EMPRESA, CVE_EMPRESA, CVE_OPERACION, CVE_CONCEPTO, 
+    B_OBLIGATORIO, PORCENTAJE, ORDEN, FORMULA_CALCULO, B_ACTIVO, F_CREACION, 
+    CVE_USUARIO_CREACION, B_AUTOMATICO, MONTO_FIJO
+) VALUES (
+    '001', '001', 'TRANSFERENCIA_OUT', 'MONTO_PRINCIPAL', 
+    'S', 95.00, 1, NULL, 'S', CURRENT_DATE, 'SYSTEM', 'S', NULL
+);
+
+INSERT INTO PFIN_CAT_OPERACION_CONCEPTO (
+    CVE_GPO_EMPRESA, CVE_EMPRESA, CVE_OPERACION, CVE_CONCEPTO, 
+    B_OBLIGATORIO, PORCENTAJE, ORDEN, FORMULA_CALCULO, B_ACTIVO, F_CREACION, 
+    CVE_USUARIO_CREACION, B_AUTOMATICO, MONTO_FIJO
+) VALUES (
+    '001', '001', 'TRANSFERENCIA_OUT', 'COMISION_BANCO', 
+    'S', NULL, 2, NULL, 'S', CURRENT_DATE, 'SYSTEM', 'S', 25.00  -- Monto fijo $25
+);
+
+INSERT INTO PFIN_CAT_OPERACION_CONCEPTO (
+    CVE_GPO_EMPRESA, CVE_EMPRESA, CVE_OPERACION, CVE_CONCEPTO, 
+    B_OBLIGATORIO, PORCENTAJE, ORDEN, FORMULA_CALCULO, B_ACTIVO, F_CREACION, 
+    CVE_USUARIO_CREACION, B_AUTOMATICO, MONTO_FIJO
+) VALUES (
+    '001', '001', 'TRANSFERENCIA_OUT', 'COMISION_SWIFT', 
+    'S', NULL, 3, NULL, 'S', CURRENT_DATE, 'SYSTEM', 'S', 15.00  -- Monto fijo $15
+);
+
+-- Configuración para factura con descuento por pronto pago
+INSERT INTO PFIN_CAT_OPERACION_CONCEPTO (
+    CVE_GPO_EMPRESA, CVE_EMPRESA, CVE_OPERACION, CVE_CONCEPTO, 
+    B_OBLIGATORIO, PORCENTAJE, ORDEN, FORMULA_CALCULO, B_ACTIVO, F_CREACION, 
+    CVE_USUARIO_CREACION, B_AUTOMATICO, MONTO_FIJO
+) VALUES (
+    '001', '001', 'FACTURA_PRONTO_PAGO', 'SUBTOTAL', 
+    'S', 89.66, 1, NULL, 'S', CURRENT_DATE, 'SYSTEM', 'S', NULL
+);
+
+INSERT INTO PFIN_CAT_OPERACION_CONCEPTO (
+    CVE_GPO_EMPRESA, CVE_EMPRESA, CVE_OPERACION, CVE_CONCEPTO, 
+    B_OBLIGATORIO, PORCENTAJE, ORDEN, FORMULA_CALCULO, B_ACTIVO, F_CREACION, 
+    CVE_USUARIO_CREACION, B_AUTOMATICO, MONTO_FIJO
+) VALUES (
+    '001', '001', 'FACTURA_PRONTO_PAGO', 'DESCUENTO_PP', 
+    'S', -5.00, 2, NULL, 'S', CURRENT_DATE, 'SYSTEM', 'S', NULL  -- Descuento del 5%
+);
+
+INSERT INTO PFIN_CAT_OPERACION_CONCEPTO (
+    CVE_GPO_EMPRESA, CVE_EMPRESA, CVE_OPERACION, CVE_CONCEPTO, 
+    B_OBLIGATORIO, PORCENTAJE, ORDEN, FORMULA_CALCULO, B_ACTIVO, F_CREACION, 
+    CVE_USUARIO_CREACION, B_AUTOMATICO, MONTO_FIJO
+) VALUES (
+    '001', '001', 'FACTURA_PRONTO_PAGO', 'IVA', 
+    'S', NULL, 3, '(SUBTOTAL + DESCUENTO_PP) * 0.16', 'S', CURRENT_DATE, 'SYSTEM', 'S', NULL
+);
+
+-- =====================================================================================
+-- CONFIGURACIONES PARA OPERACIONES SIN AUTOMATIZACIÓN (OPCIONALES)
+-- =====================================================================================
+
+-- Configuración para ajustes contables (conceptos opcionales)
+INSERT INTO PFIN_CAT_OPERACION_CONCEPTO (
+    CVE_GPO_EMPRESA, CVE_EMPRESA, CVE_OPERACION, CVE_CONCEPTO, 
+    B_OBLIGATORIO, PORCENTAJE, ORDEN, FORMULA_CALCULO, B_ACTIVO, F_CREACION, 
+    CVE_USUARIO_CREACION, B_AUTOMATICO, MONTO_FIJO
+) VALUES (
+    '001', '001', 'AJUSTE_CONTABLE', 'AJUSTE_PRINCIPAL', 
+    'N',           -- B_OBLIGATORIO: NO obligatorio (opcional)
+    NULL,          -- PORCENTAJE: No definido
+    1,             -- ORDEN
+    NULL,          -- FORMULA_CALCULO
+    'S',           -- B_ACTIVO
+    CURRENT_DATE,  -- F_CREACION
+    'SYSTEM',      -- CVE_USUARIO_CREACION
+    'N',           -- B_AUTOMATICO: NO automático (manual)
+    NULL           -- MONTO_FIJO
+);
+
+-- =====================================================================================
+-- OPERACIONES NUEVAS SEGÚN DOCUMENTO
+-- =====================================================================================
+
+-- Agregar operaciones que faltaban en el catálogo
+INSERT INTO PFIN_CAT_OPERACION VALUES (
+    '001', '001', 'FACTURA_PRONTO_PAGO', 'Factura con descuento por pronto pago', 'D', 'S', CURRENT_DATE, 'SYSTEM'
+);
+
+-- =====================================================================================
+-- VALIDACIONES DE INTEGRIDAD
+-- =====================================================================================
+
+-- Verificar que todas las configuraciones tienen los campos requeridos
+-- (Esta query debería devolver 0 registros)
+SELECT COUNT(*) as REGISTROS_INCOMPLETOS
+FROM PFIN_CAT_OPERACION_CONCEPTO 
+WHERE B_OBLIGATORIO IS NULL 
+   OR B_AUTOMATICO IS NULL 
+   OR ORDEN IS NULL;
+
+-- Verificar configuraciones con fórmulas
+SELECT 
+    CVE_OPERACION,
+    CVE_CONCEPTO,
+    FORMULA_CALCULO,
+    CASE 
+        WHEN FORMULA_CALCULO IS NOT NULL AND PORCENTAJE IS NOT NULL THEN 'CONFLICTO: Tiene fórmula Y porcentaje'
+        WHEN FORMULA_CALCULO IS NOT NULL AND MONTO_FIJO IS NOT NULL THEN 'CONFLICTO: Tiene fórmula Y monto fijo'
+        WHEN PORCENTAJE IS NOT NULL AND MONTO_FIJO IS NOT NULL THEN 'CONFLICTO: Tiene porcentaje Y monto fijo'
+        ELSE 'OK'
+    END as VALIDACION
+FROM PFIN_CAT_OPERACION_CONCEPTO
+WHERE B_ACTIVO = 'S';
+
+-- =====================================================================================
+-- COMENTARIOS SOBRE LOS DATOS INSERTADOS
+-- =====================================================================================
+
+-- Los datos insertados implementan exactamente los casos de uso del documento:
+-- 
+-- 1. FACTURA_VENTA: Subtotal (86.21%) + IVA calculado con fórmula
+-- 2. PAGO_PRESTAMO: Capital (70%) + Interés (25.86%) + IVA sobre interés
+-- 3. INTERES_MORA: Mora (86.21%) + IVA sobre mora
+-- 4. TRANSFERENCIA_OUT: Monto principal (95%) + comisiones fijas
+-- 5. FACTURA_PRONTO_PAGO: Con descuento e IVA calculado
+-- 6. AJUSTE_CONTABLE: Conceptos opcionales y manuales
+--
+-- Estas configuraciones permiten:
+-- - Generación automática de conceptos
+-- - Cálculo por porcentajes
+-- - Cálculo por fórmulas (SUBTOTAL * 0.16)
+-- - Montos fijos (comisiones)
+-- - Conceptos obligatorios vs opcionales
+-- - Conceptos automáticos vs manuales

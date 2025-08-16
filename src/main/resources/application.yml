@@ -20,7 +20,7 @@ spring:
   # Configuración JPA/Hibernate
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: none
       naming:
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
     show-sql: true
@@ -30,6 +30,13 @@ spring:
         dialect: org.hibernate.dialect.H2Dialect
         check_nullability: false
         query_startup_checking: false
+
+  # Configuración Flyway
+  flyway:
+    enabled: true
+    locations: classpath:db/h2
+    baseline-on-migrate: true
+    baseline-version: 0
 
   # Configuración SQL initialization
   sql:
@@ -67,7 +74,7 @@ spring:
   
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: none
     show-sql: true
 
 ---

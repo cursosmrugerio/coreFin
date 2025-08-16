@@ -40,9 +40,11 @@ public class PreMovimientoService {
 
     /**
      * Crea un nuevo pre-movimiento con validaciones completas
+     * @param bGeneraAutomatico si debe generar conceptos automáticamente (DEFAULT: true)
      */
     public PfinPreMovimiento crearPreMovimiento(String cveGpoEmpresa, String cveEmpresa, 
-                                               PfinPreMovimiento preMovimiento) {
+                                               PfinPreMovimiento preMovimiento,
+                                               Boolean bGeneraAutomatico) {
         log.info("Creando pre-movimiento para cuenta: {}, operacion: {}, importe: {}", 
                 preMovimiento.getIdCuenta(), preMovimiento.getCveOperacion(), preMovimiento.getImpNeto());
 
@@ -76,19 +78,28 @@ public class PreMovimientoService {
         // Guardar pre-movimiento
         PfinPreMovimiento savedPreMovimiento = preMovimientoRepository.save(preMovimiento);
 
-        // Generar conceptos automáticamente si la operación lo requiere
-        List<PfinPreMovimientoDet> conceptos = generarConceptosAutomaticos(savedPreMovimiento, operacion);
-        if (!conceptos.isEmpty()) {
-            preMovimientoDetRepository.saveAll(conceptos);
-        }
-
-        // Validar cuadre de conceptos si existen
-        if (!conceptos.isEmpty()) {
-            validarCuadreConceptos(savedPreMovimiento, conceptos);
+        // Generar conceptos automáticamente SOLO si se solicita (parámetro del documento)
+        if (Boolean.TRUE.equals(bGeneraAutomatico)) {
+            List<PfinPreMovimientoDet> conceptos = generarConceptosAutomaticos(savedPreMovimiento, operacion);
+            if (!conceptos.isEmpty()) {
+                preMovimientoDetRepository.saveAll(conceptos);
+                
+                // Validar cuadre de conceptos si existen
+                validarCuadreConceptos(savedPreMovimiento, conceptos);
+            }
         }
 
         log.info("Pre-movimiento creado exitosamente con ID: {}", savedPreMovimiento.getIdPreMovimiento());
         return savedPreMovimiento;
+    }
+
+    /**
+     * Crea un nuevo pre-movimiento con generación automática de conceptos (DEFAULT)
+     * Mantiene compatibilidad hacia atrás
+     */
+    public PfinPreMovimiento crearPreMovimiento(String cveGpoEmpresa, String cveEmpresa, 
+                                               PfinPreMovimiento preMovimiento) {
+        return crearPreMovimiento(cveGpoEmpresa, cveEmpresa, preMovimiento, true);
     }
 
     /**
