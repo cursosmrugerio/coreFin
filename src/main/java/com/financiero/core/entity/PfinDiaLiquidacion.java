@@ -27,7 +27,7 @@ public class PfinDiaLiquidacion {
     private String cveEmpresa;
 
     @Id
-    @Column(name = "FECHA", nullable = false)
+    @Column(name = "F_INFORMACION", nullable = false)
     private LocalDate fecha;
 
     /**
