@@ -118,16 +118,16 @@ public class PfinSaldoHistorico {
 
     /**
      * Saldo actual al que pertenece este histórico
+     * TODO: Temporalmente removido hasta definir esquema final de relaciones
      */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumns({
-        @JoinColumn(name = "CVE_GPO_EMPRESA", referencedColumnName = "CVE_GPO_EMPRESA", insertable = false, updatable = false),
-        @JoinColumn(name = "CVE_EMPRESA", referencedColumnName = "CVE_EMPRESA", insertable = false, updatable = false),
-        @JoinColumn(name = "ID_CUENTA", referencedColumnName = "ID_CUENTA", insertable = false, updatable = false),
-        @JoinColumn(name = "CVE_DIVISA", referencedColumnName = "CVE_DIVISA", insertable = false, updatable = false),
-        @JoinColumn(name = "CVE_CONCEPTO", referencedColumnName = "CVE_CONCEPTO", insertable = false, updatable = false)
-    })
-    private PfinSaldo saldo;
+    // @ManyToOne(fetch = FetchType.LAZY)
+    // @JoinColumns({
+    //     @JoinColumn(name = "CVE_GPO_EMPRESA", referencedColumnName = "CVE_GPO_EMPRESA", insertable = false, updatable = false),
+    //     @JoinColumn(name = "CVE_EMPRESA", referencedColumnName = "CVE_EMPRESA", insertable = false, updatable = false),
+    //     @JoinColumn(name = "ID_CUENTA", referencedColumnName = "ID_CUENTA", insertable = false, updatable = false),
+    //     @JoinColumn(name = "CVE_DIVISA", referencedColumnName = "CVE_DIVISA", insertable = false, updatable = false)
+    // })
+    // private PfinSaldo saldo;
 
     /**
      * Movimiento que generó este cambio en el saldo

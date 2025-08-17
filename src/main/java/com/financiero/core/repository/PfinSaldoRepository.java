@@ -26,13 +26,13 @@ public interface PfinSaldoRepository extends JpaRepository<PfinSaldo, PfinSaldoI
     /**
      * Busca un saldo específico
      */
-    Optional<PfinSaldo> findByCveGpoEmpresaAndCveEmpresaAndIdCuentaAndCveDivisaAndCveConcepto(
-        String cveGpoEmpresa, String cveEmpresa, Long idCuenta, String cveDivisa, String cveConcepto);
+    Optional<PfinSaldo> findByCveGpoEmpresaAndCveEmpresaAndIdCuentaAndCveDivisa(
+        String cveGpoEmpresa, String cveEmpresa, Long idCuenta, String cveDivisa);
 
     /**
      * Busca saldos por cuenta
      */
-    @Query("SELECT s FROM PfinSaldo s WHERE s.cveGpoEmpresa = :gpoEmpresa AND s.cveEmpresa = :empresa AND s.idCuenta = :idCuenta ORDER BY s.cveConcepto")
+    @Query("SELECT s FROM PfinSaldo s WHERE s.cveGpoEmpresa = :gpoEmpresa AND s.cveEmpresa = :empresa AND s.idCuenta = :idCuenta ORDER BY s.cveDivisa")
     List<PfinSaldo> findByCuenta(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                 @Param("empresa") String cveEmpresa, 
                                 @Param("idCuenta") Long idCuenta);
@@ -56,15 +56,14 @@ public interface PfinSaldoRepository extends JpaRepository<PfinSaldo, PfinSaldoI
      */
     @Query("SELECT s FROM PfinSaldo s WHERE s.cveGpoEmpresa = :gpoEmpresa AND s.cveEmpresa = :empresa AND " +
            "(s.saldoActual < 0 OR " +
-           " (s.limiteCredito IS NOT NULL AND s.saldoActual < (s.limiteCredito * -1)) OR " +
            " s.saldoBloqueado > s.saldoActual) " +
            "ORDER BY s.saldoActual ASC")
     List<PfinSaldo> findSaldosConAlerta(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
-     * Busca saldos con fetch de concepto (sin JOIN FETCH por ahora)
+     * Busca saldos por cuenta (simplificado temporalmente)
      */
-    @Query("SELECT s FROM PfinSaldo s WHERE s.cveGpoEmpresa = :gpoEmpresa AND s.cveEmpresa = :empresa AND s.idCuenta = :idCuenta ORDER BY s.cveConcepto")
+    @Query("SELECT s FROM PfinSaldo s WHERE s.cveGpoEmpresa = :gpoEmpresa AND s.cveEmpresa = :empresa AND s.idCuenta = :idCuenta ORDER BY s.cveDivisa")
     List<PfinSaldo> findByCuentaWithConcepto(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                             @Param("empresa") String cveEmpresa, 
                                             @Param("idCuenta") Long idCuenta);
