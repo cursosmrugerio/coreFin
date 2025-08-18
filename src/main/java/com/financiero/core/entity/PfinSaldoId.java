@@ -18,15 +18,17 @@ public class PfinSaldoId implements Serializable {
     private LocalDate fFoto;
     private Long idCuenta;
     private String cveDivisa;
+    private String cveConcepto;
     
     public PfinSaldoId() {}
     
     public PfinSaldoId(String cveGpoEmpresa, String cveEmpresa, LocalDate fFoto, 
-                       Long idCuenta, String cveDivisa) {
+                       Long idCuenta, String cveDivisa, String cveConcepto) {
         this.cveGpoEmpresa = cveGpoEmpresa;
         this.cveEmpresa = cveEmpresa;
         this.fFoto = fFoto;
         this.idCuenta = idCuenta;
         this.cveDivisa = cveDivisa;
+        this.cveConcepto = cveConcepto;
     }
 }

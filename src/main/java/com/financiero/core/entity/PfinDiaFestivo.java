@@ -27,140 +27,54 @@ public class PfinDiaFestivo {
     private String cveEmpresa;
 
     @Id
-    @Column(name = "FECHA", nullable = false)
-    private LocalDate fecha;
+    @Column(name = "CVE_PAIS", length = 2, nullable = false)
+    private String cvePais;
+
+    @Id
+    @Column(name = "F_DIA_FESTIVO", nullable = false)
+    private LocalDate fechaFestivo;
 
     /**
-     * Nombre descriptivo del día festivo
+     * Descripción de la festividad
      */
-    @Column(name = "NOMBRE_FESTIVO", length = 100, nullable = false)
-    private String nombreFestivo;
-
-    /**
-     * Tipo de día festivo: 'N' = Nacional, 'L' = Local, 'B' = Bancario
-     */
-    @Column(name = "TIPO_FESTIVO", length = 1, nullable = false)
-    private String tipoFestivo = "N";
-
-    /**
-     * Indica si es un festivo fijo (misma fecha cada año) o móvil
-     */
-    @Column(name = "ES_FIJO", nullable = false)
-    private Boolean esFijo = true;
-
-    /**
-     * Año al que aplica este festivo (para festivos móviles)
-     */
-    @Column(name = "ANIO", nullable = false)
-    private Integer anio;
-
-    /**
-     * Mes del año (1-12)
-     */
-    @Column(name = "MES", nullable = false)
-    private Integer mes;
-
-    /**
-     * Día del mes
-     */
-    @Column(name = "DIA", nullable = false)
-    private Integer dia;
-
-    /**
-     * Observaciones adicionales
-     */
-    @Column(name = "OBSERVACIONES", length = 200)
-    private String observaciones;
+    @Column(name = "DESC_FESTIVIDAD", length = 100)
+    private String descripcionFestividad;
 
     /**
      * Indica si está activo para cálculos
      */
-    @Column(name = "ACTIVO", nullable = false)
-    private Boolean activo = true;
+    @Column(name = "B_ACTIVO", length = 1, nullable = false)
+    private String activo = "S";
 
-    // Campos de auditoría
+    /**
+     * Fecha de creación
+     */
+    @Column(name = "F_CREACION")
+    private LocalDate fechaCreacion;
 
-    @Column(name = "CVE_USUARIO_CREACION", length = 20, nullable = false)
+    /**
+     * Usuario que creó el registro
+     */
+    @Column(name = "CVE_USUARIO_CREACION", length = 20)
     private String cveUsuarioCreacion;
-
-    @Column(name = "FH_CREACION", nullable = false)
-    private LocalDateTime fhCreacion = LocalDateTime.now();
-
-    @Column(name = "CVE_USUARIO_MODIF", length = 20)
-    private String cveUsuarioModif;
-
-    @Column(name = "FH_MODIFICACION")
-    private LocalDateTime fhModificacion;
-
-    @Column(name = "LOG_IP_ADDRESS", length = 45)
-    private String logIpAddress;
-
-    @Column(name = "LOG_OS_USER", length = 50)
-    private String logOsUser;
-
-    @Column(name = "LOG_HOST", length = 100)
-    private String logHost;
 
     // Métodos de conveniencia
 
     /**
-     * Verifica si es un día festivo nacional
+     * Verifica si está activo
      */
-    public boolean esNacional() {
-        return "N".equals(tipoFestivo);
+    public boolean isActivo() {
+        return "S".equals(activo);
     }
 
     /**
-     * Verifica si es un día festivo local
-     */
-    public boolean esLocal() {
-        return "L".equals(tipoFestivo);
-    }
-
-    /**
-     * Verifica si es un día festivo bancario
-     */
-    public boolean esBancario() {
-        return "B".equals(tipoFestivo);
-    }
-
-    /**
-     * Verifica si este festivo aplica al año dado
-     */
-    public boolean aplicaAlAnio(int anioConsulta) {
-        if (esFijo != null && esFijo) {
-            return true; // Los festivos fijos aplican a todos los años
-        } else {
-            return anio != null && anio.equals(anioConsulta);
-        }
-    }
-
-    /**
-     * Obtiene la fecha del festivo para un año específico
-     */
-    public LocalDate getFechaParaAnio(int anioConsulta) {
-        if (esFijo != null && esFijo && mes != null && dia != null) {
-            return LocalDate.of(anioConsulta, mes, dia);
-        } else if (anio != null && anio.equals(anioConsulta)) {
-            return fecha;
-        } else {
-            return null;
-        }
-    }
-
-    /**
-     * Verifica si la fecha coincide con este festivo en el año dado
+     * Verifica si la fecha coincide con este festivo
      */
     public boolean coincideCon(LocalDate fechaConsulta) {
-        if (fechaConsulta == null || !activo) {
+        if (fechaConsulta == null || !isActivo()) {
             return false;
         }
-
-        if (esFijo != null && esFijo) {
-            return fechaConsulta.getMonthValue() == mes && fechaConsulta.getDayOfMonth() == dia;
-        } else {
-            return fechaConsulta.equals(fecha);
-        }
+        return fechaConsulta.equals(fechaFestivo);
     }
 
     /**
@@ -169,27 +83,19 @@ public class PfinDiaFestivo {
     public String getDescripcionCompleta() {
         StringBuilder desc = new StringBuilder();
         
-        desc.append(nombreFestivo);
-        
-        if (fecha != null) {
-            desc.append(" (").append(fecha).append(")");
-        } else if (mes != null && dia != null) {
-            desc.append(String.format(" (%d/%d)", dia, mes));
+        if (descripcionFestividad != null) {
+            desc.append(descripcionFestividad);
+        } else {
+            desc.append("Día festivo");
         }
         
-        switch (tipoFestivo) {
-            case "N":
-                desc.append(" - Nacional");
-                break;
-            case "L":
-                desc.append(" - Local");
-                break;
-            case "B":
-                desc.append(" - Bancario");
-                break;
+        if (fechaFestivo != null) {
+            desc.append(" (").append(fechaFestivo).append(")");
         }
         
-        if (!activo) {
+        desc.append(" - País: ").append(cvePais);
+        
+        if (!isActivo()) {
             desc.append(" [INACTIVO]");
         }
         
@@ -200,15 +106,10 @@ public class PfinDiaFestivo {
      * Verifica si es un festivo del año actual
      */
     public boolean esDelAnioActual() {
+        if (fechaFestivo == null) {
+            return false;
+        }
         int anioActual = LocalDate.now().getYear();
-        return aplicaAlAnio(anioActual);
-    }
-
-    /**
-     * Actualiza información de modificación
-     */
-    public void marcarModificacion(String usuario) {
-        cveUsuarioModif = usuario;
-        fhModificacion = LocalDateTime.now();
+        return fechaFestivo.getYear() == anioActual;
     }
 }

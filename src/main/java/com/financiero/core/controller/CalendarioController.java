@@ -209,7 +209,7 @@ public class CalendarioController {
             @PathVariable String empresa) {
         
         try {
-            Object info = calendarioService.obtenerInformacionCalendario(gpoEmpresa, empresa);
+            CalendarioService.InformacionCalendario info = calendarioService.obtenerInformacionCalendario(gpoEmpresa, empresa);
             
             return ResponseEntity.ok(info);
             

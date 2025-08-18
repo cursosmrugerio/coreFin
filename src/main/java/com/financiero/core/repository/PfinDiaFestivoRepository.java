@@ -25,18 +25,18 @@ public interface PfinDiaFestivoRepository extends JpaRepository<PfinDiaFestivo, 
     /**
      * Busca días festivos activos por empresa
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.activo = true ORDER BY df.fecha")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.activo = 'S' ORDER BY df.fechaFestivo")
     List<PfinDiaFestivo> findFestivosActivos(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Busca un día festivo específico
      */
-    Optional<PfinDiaFestivo> findByCveGpoEmpresaAndCveEmpresaAndFecha(String cveGpoEmpresa, String cveEmpresa, LocalDate fecha);
+    Optional<PfinDiaFestivo> findByCveGpoEmpresaAndCveEmpresaAndFechaFestivo(String cveGpoEmpresa, String cveEmpresa, LocalDate fechaFestivo);
 
     /**
      * Busca días festivos por año
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.anio = :anio AND df.activo = true ORDER BY df.fecha")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND YEAR(df.fechaFestivo) = :anio AND df.activo = 'S' ORDER BY df.fechaFestivo")
     List<PfinDiaFestivo> findByAnio(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                    @Param("empresa") String cveEmpresa, 
                                    @Param("anio") Integer anio);
@@ -44,53 +44,53 @@ public interface PfinDiaFestivoRepository extends JpaRepository<PfinDiaFestivo, 
     /**
      * Busca días festivos del año actual
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.anio = :anioActual AND df.activo = true ORDER BY df.fecha")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND YEAR(df.fechaFestivo) = :anioActual AND df.activo = 'S' ORDER BY df.fechaFestivo")
     List<PfinDiaFestivo> findDelAnioActual(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                           @Param("empresa") String cveEmpresa, 
                                           @Param("anioActual") Integer anioActual);
 
     /**
-     * Busca días festivos por tipo
+     * Busca días festivos por país
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.tipoFestivo = :tipo AND df.activo = true ORDER BY df.fecha")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.cvePais = :pais AND df.activo = 'S' ORDER BY df.fechaFestivo")
     List<PfinDiaFestivo> findByTipoFestivo(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                           @Param("empresa") String cveEmpresa, 
-                                          @Param("tipo") String tipoFestivo);
+                                          @Param("pais") String cvePais);
 
     /**
-     * Busca días festivos nacionales
+     * Busca días festivos de México
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.tipoFestivo = 'N' AND df.activo = true ORDER BY df.fecha")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.cvePais = 'MX' AND df.activo = 'S' ORDER BY df.fechaFestivo")
     List<PfinDiaFestivo> findFestivosNacionales(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
-     * Busca días festivos locales
+     * Busca días festivos de Estados Unidos
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.tipoFestivo = 'L' AND df.activo = true ORDER BY df.fecha")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.cvePais = 'US' AND df.activo = 'S' ORDER BY df.fechaFestivo")
     List<PfinDiaFestivo> findFestivosLocales(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
-     * Busca días festivos bancarios
+     * Busca días festivos de Canadá
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.tipoFestivo = 'B' AND df.activo = true ORDER BY df.fecha")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.cvePais = 'CA' AND df.activo = 'S' ORDER BY df.fechaFestivo")
     List<PfinDiaFestivo> findFestivosBancarios(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
-     * Busca días festivos fijos
+     * Busca días festivos ordenados por mes
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.esFijo = true AND df.activo = true ORDER BY df.mes, df.dia")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.activo = 'S' ORDER BY MONTH(df.fechaFestivo), DAY(df.fechaFestivo)")
     List<PfinDiaFestivo> findFestivosFijos(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
-     * Busca días festivos móviles
+     * Busca días festivos activos ordenados por fecha
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.esFijo = false AND df.activo = true ORDER BY df.fecha")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.activo = 'S' ORDER BY df.fechaFestivo")
     List<PfinDiaFestivo> findFestivosMoviles(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Busca días festivos en un rango de fechas
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.fecha BETWEEN :fechaInicio AND :fechaFin AND df.activo = true ORDER BY df.fecha")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.fechaFestivo BETWEEN :fechaInicio AND :fechaFin AND df.activo = 'S' ORDER BY df.fechaFestivo")
     List<PfinDiaFestivo> findByRangoFechas(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                           @Param("empresa") String cveEmpresa, 
                                           @Param("fechaInicio") LocalDate fechaInicio, 
@@ -99,7 +99,7 @@ public interface PfinDiaFestivoRepository extends JpaRepository<PfinDiaFestivo, 
     /**
      * Busca días festivos de un mes específico
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.mes = :mes AND df.activo = true ORDER BY df.dia")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND MONTH(df.fechaFestivo) = :mes AND df.activo = 'S' ORDER BY DAY(df.fechaFestivo)")
     List<PfinDiaFestivo> findByMes(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                   @Param("empresa") String cveEmpresa, 
                                   @Param("mes") Integer mes);
@@ -107,15 +107,15 @@ public interface PfinDiaFestivoRepository extends JpaRepository<PfinDiaFestivo, 
     /**
      * Verifica si una fecha es festiva
      */
-    @Query("SELECT CASE WHEN COUNT(df) > 0 THEN true ELSE false END FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.fecha = :fecha AND df.activo = true")
+    @Query("SELECT CASE WHEN COUNT(df) > 0 THEN true ELSE false END FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.fechaFestivo = :fecha AND df.activo = 'S'")
     boolean esFechaFestiva(@Param("gpoEmpresa") String cveGpoEmpresa, 
                           @Param("empresa") String cveEmpresa, 
                           @Param("fecha") LocalDate fecha);
 
     /**
-     * Verifica si una fecha es festiva por mes y día (para festivos fijos)
+     * Verifica si una fecha es festiva por mes y día
      */
-    @Query("SELECT CASE WHEN COUNT(df) > 0 THEN true ELSE false END FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.mes = :mes AND df.dia = :dia AND df.esFijo = true AND df.activo = true")
+    @Query("SELECT CASE WHEN COUNT(df) > 0 THEN true ELSE false END FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND MONTH(df.fechaFestivo) = :mes AND DAY(df.fechaFestivo) = :dia AND df.activo = 'S'")
     boolean esFechaFestivaFija(@Param("gpoEmpresa") String cveGpoEmpresa, 
                               @Param("empresa") String cveEmpresa, 
                               @Param("mes") Integer mes, 
@@ -124,15 +124,15 @@ public interface PfinDiaFestivoRepository extends JpaRepository<PfinDiaFestivo, 
     /**
      * Cuenta días festivos por año
      */
-    @Query("SELECT COUNT(df) FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.anio = :anio AND df.activo = true")
+    @Query("SELECT COUNT(df) FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND YEAR(df.fechaFestivo) = :anio AND df.activo = 'S'")
     Long countByAnio(@Param("gpoEmpresa") String cveGpoEmpresa, 
                     @Param("empresa") String cveEmpresa, 
                     @Param("anio") Integer anio);
 
     /**
-     * Busca por nombre del festivo (like)
+     * Busca por descripción del festivo (like)
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND UPPER(df.nombreFestivo) LIKE UPPER(CONCAT('%', :nombre, '%')) AND df.activo = true ORDER BY df.fecha")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND UPPER(df.descripcionFestividad) LIKE UPPER(CONCAT('%', :nombre, '%')) AND df.activo = 'S' ORDER BY df.fechaFestivo")
     List<PfinDiaFestivo> findByNombreContaining(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                                @Param("empresa") String cveEmpresa, 
                                                @Param("nombre") String nombreFestivo);
@@ -140,7 +140,7 @@ public interface PfinDiaFestivoRepository extends JpaRepository<PfinDiaFestivo, 
     /**
      * Busca próximos días festivos
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.fecha >= :fechaActual AND df.activo = true ORDER BY df.fecha ASC")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.fechaFestivo >= :fechaActual AND df.activo = 'S' ORDER BY df.fechaFestivo ASC")
     List<PfinDiaFestivo> findProximosFestivos(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                              @Param("empresa") String cveEmpresa, 
                                              @Param("fechaActual") LocalDate fechaActual);
@@ -148,7 +148,7 @@ public interface PfinDiaFestivoRepository extends JpaRepository<PfinDiaFestivo, 
     /**
      * Busca días festivos pasados del año actual
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.fecha < :fechaActual AND df.anio = :anioActual AND df.activo = true ORDER BY df.fecha DESC")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.fechaFestivo < :fechaActual AND YEAR(df.fechaFestivo) = :anioActual AND df.activo = 'S' ORDER BY df.fechaFestivo DESC")
     List<PfinDiaFestivo> findFestivosPasadosDelAnio(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                                    @Param("empresa") String cveEmpresa, 
                                                    @Param("fechaActual") LocalDate fechaActual, 
@@ -157,30 +157,30 @@ public interface PfinDiaFestivoRepository extends JpaRepository<PfinDiaFestivo, 
     /**
      * Verifica si existe el festivo
      */
-    boolean existsByCveGpoEmpresaAndCveEmpresaAndFecha(String cveGpoEmpresa, String cveEmpresa, LocalDate fecha);
+    boolean existsByCveGpoEmpresaAndCveEmpresaAndFechaFestivo(String cveGpoEmpresa, String cveEmpresa, LocalDate fechaFestivo);
 
     /**
-     * Estadísticas por tipo de festivo
+     * Estadísticas por país
      */
-    @Query("SELECT df.tipoFestivo, COUNT(df) FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.activo = true GROUP BY df.tipoFestivo ORDER BY df.tipoFestivo")
+    @Query("SELECT df.cvePais, COUNT(df) FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.activo = 'S' GROUP BY df.cvePais ORDER BY df.cvePais")
     List<Object[]> getEstadisticasPorTipo(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Estadísticas por mes
      */
-    @Query("SELECT df.mes, COUNT(df) FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.activo = true GROUP BY df.mes ORDER BY df.mes")
+    @Query("SELECT MONTH(df.fechaFestivo), COUNT(df) FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.activo = 'S' GROUP BY MONTH(df.fechaFestivo) ORDER BY MONTH(df.fechaFestivo)")
     List<Object[]> getEstadisticasPorMes(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Busca días festivos que coinciden en fin de semana
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.activo = true AND FUNCTION('DAYOFWEEK', df.fecha) IN (1, 7) ORDER BY df.fecha")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.activo = 'S' AND FUNCTION('DAYOFWEEK', df.fechaFestivo) IN (1, 7) ORDER BY df.fechaFestivo")
     List<PfinDiaFestivo> findFestivosEnFinDeSemana(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Busca próximo día festivo después de una fecha
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.fecha > :fecha AND df.activo = true ORDER BY df.fecha ASC")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.fechaFestivo > :fecha AND df.activo = 'S' ORDER BY df.fechaFestivo ASC")
     Optional<PfinDiaFestivo> findProximoFestivoDepuesDe(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                                        @Param("empresa") String cveEmpresa, 
                                                        @Param("fecha") LocalDate fecha);
@@ -188,18 +188,27 @@ public interface PfinDiaFestivoRepository extends JpaRepository<PfinDiaFestivo, 
     /**
      * Busca festivos para generar calendario del próximo año
      */
-    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.esFijo = true AND df.activo = true ORDER BY df.mes, df.dia")
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.activo = 'S' ORDER BY MONTH(df.fechaFestivo), DAY(df.fechaFestivo)")
     List<PfinDiaFestivo> findFestivosParaGenerarAnio(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Lista todos los años con festivos configurados
      */
-    @Query("SELECT DISTINCT df.anio FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.activo = true ORDER BY df.anio")
+    @Query("SELECT DISTINCT YEAR(df.fechaFestivo) FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.activo = 'S' ORDER BY YEAR(df.fechaFestivo)")
     List<Integer> findAniosConFestivos(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Busca festivos duplicados (mismo mes/día pero diferentes años)
      */
-    @Query("SELECT df.mes, df.dia, COUNT(df) FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.esFijo = true AND df.activo = true GROUP BY df.mes, df.dia HAVING COUNT(df) > 1 ORDER BY df.mes, df.dia")
+    @Query("SELECT MONTH(df.fechaFestivo), DAY(df.fechaFestivo), COUNT(df) FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.activo = 'S' GROUP BY MONTH(df.fechaFestivo), DAY(df.fechaFestivo) HAVING COUNT(df) > 1 ORDER BY MONTH(df.fechaFestivo), DAY(df.fechaFestivo)")
     List<Object[]> findFestivosDuplicados(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
+
+    /**
+     * Busca festivos por fecha específica y país
+     */
+    @Query("SELECT df FROM PfinDiaFestivo df WHERE df.cveGpoEmpresa = :gpoEmpresa AND df.cveEmpresa = :empresa AND df.fechaFestivo = :fecha AND df.cvePais = :pais AND df.activo = 'S'")
+    List<PfinDiaFestivo> findByFechaAndPais(@Param("gpoEmpresa") String cveGpoEmpresa, 
+                                           @Param("empresa") String cveEmpresa, 
+                                           @Param("fecha") LocalDate fecha, 
+                                           @Param("pais") String cvePais);
 }

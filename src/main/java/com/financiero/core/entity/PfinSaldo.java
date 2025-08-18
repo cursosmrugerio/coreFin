@@ -40,6 +40,10 @@ public class PfinSaldo {
     @Column(name = "F_FOTO", nullable = false)
     private LocalDate fFoto;
 
+    @Id
+    @Column(name = "CVE_CONCEPTO", length = 10, nullable = false)
+    private String cveConcepto;
+
     /**
      * Saldo actual disponible
      */
@@ -69,6 +73,12 @@ public class PfinSaldo {
      */
     @Column(name = "SDO_VENCIDO", precision = 15, scale = 2)
     private BigDecimal saldoVencido = BigDecimal.ZERO;
+
+    /**
+     * Límite de crédito autorizado
+     */
+    @Column(name = "LIM_CREDITO", precision = 15, scale = 2)
+    private BigDecimal limiteCredito = BigDecimal.ZERO;
 
     /**
      * Número de movimientos del día
@@ -232,5 +242,23 @@ public class PfinSaldo {
      */
     public boolean requiereAtencion() {
         return esNegativo();
+    }
+
+    /**
+     * Calcula la capacidad de crédito disponible
+     */
+    public BigDecimal calcularCapacidadCredito() {
+        if (limiteCredito == null) {
+            return BigDecimal.ZERO;
+        }
+        
+        BigDecimal capacidad = limiteCredito;
+        
+        // Si el saldo es negativo, se reduce la capacidad disponible
+        if (saldoDisponible != null && saldoDisponible.compareTo(BigDecimal.ZERO) < 0) {
+            capacidad = capacidad.add(saldoDisponible); // saldoDisponible es negativo, por eso sumamos
+        }
+        
+        return capacidad.max(BigDecimal.ZERO);
     }
 }

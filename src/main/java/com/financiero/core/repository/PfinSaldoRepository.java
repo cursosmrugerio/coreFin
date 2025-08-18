@@ -30,6 +30,12 @@ public interface PfinSaldoRepository extends JpaRepository<PfinSaldo, PfinSaldoI
         String cveGpoEmpresa, String cveEmpresa, Long idCuenta, String cveDivisa);
 
     /**
+     * Busca un saldo específico con concepto
+     */
+    Optional<PfinSaldo> findByCveGpoEmpresaAndCveEmpresaAndIdCuentaAndCveDivisaAndCveConcepto(
+        String cveGpoEmpresa, String cveEmpresa, Long idCuenta, String cveDivisa, String cveConcepto);
+
+    /**
      * Busca saldos por cuenta
      */
     @Query("SELECT s FROM PfinSaldo s WHERE s.cveGpoEmpresa = :gpoEmpresa AND s.cveEmpresa = :empresa AND s.idCuenta = :idCuenta ORDER BY s.cveDivisa")

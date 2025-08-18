@@ -15,13 +15,15 @@ public class PfinDiaLiquidacionId implements Serializable {
     
     private String cveGpoEmpresa;
     private String cveEmpresa;
-    private LocalDate fecha;
+    private LocalDate fechaInformacion;
+    private String cveLiquidacion;
     
     public PfinDiaLiquidacionId() {}
     
-    public PfinDiaLiquidacionId(String cveGpoEmpresa, String cveEmpresa, LocalDate fecha) {
+    public PfinDiaLiquidacionId(String cveGpoEmpresa, String cveEmpresa, LocalDate fechaInformacion, String cveLiquidacion) {
         this.cveGpoEmpresa = cveGpoEmpresa;
         this.cveEmpresa = cveEmpresa;
-        this.fecha = fecha;
+        this.fechaInformacion = fechaInformacion;
+        this.cveLiquidacion = cveLiquidacion;
     }
 }

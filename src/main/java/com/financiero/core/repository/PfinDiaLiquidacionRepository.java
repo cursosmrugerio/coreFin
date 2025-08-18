@@ -25,62 +25,62 @@ public interface PfinDiaLiquidacionRepository extends JpaRepository<PfinDiaLiqui
     /**
      * Busca días activos por empresa
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findDiasActivos(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Busca un día específico
      */
-    Optional<PfinDiaLiquidacion> findByCveGpoEmpresaAndCveEmpresaAndFecha(String cveGpoEmpresa, String cveEmpresa, LocalDate fecha);
+    Optional<PfinDiaLiquidacion> findByCveGpoEmpresaAndCveEmpresaAndFechaInformacion(String cveGpoEmpresa, String cveEmpresa, LocalDate fechaInformacion);
 
     /**
-     * Busca días hábiles por empresa
+     * Busca días hábiles por empresa (liquidación mismo día T+0)
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.esHabil = true AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.cveLiquidacion = 'T+0' ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findDiasHabiles(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Busca días no hábiles por empresa
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.esHabil = false AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fechaInformacion = dl.fechaLiquidacion AND dl.fechaInformacion NOT IN (SELECT dl2.fechaInformacion FROM PfinDiaLiquidacion dl2 WHERE dl2.cveGpoEmpresa = :gpoEmpresa AND dl2.cveEmpresa = :empresa AND dl2.cveLiquidacion = 'T+0') ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findDiasNoHabiles(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
-     * Busca días por tipo
+     * Busca días por tipo de liquidación
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.tipoDia = :tipo AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.cveLiquidacion = :tipo ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findByTipoDia(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                           @Param("empresa") String cveEmpresa, 
                                           @Param("tipo") String tipoDia);
 
     /**
-     * Busca días normales (tipo N)
+     * Busca días normales (liquidación T+0)
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.tipoDia = 'N' AND dl.esHabil = true AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.cveLiquidacion = 'T+0' ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findDiasNormales(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
-     * Busca días festivos (tipo F)
+     * Busca días que no tienen liquidación T+0 (festivos)
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.tipoDia = 'F' AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fechaInformacion NOT IN (SELECT dl2.fechaInformacion FROM PfinDiaLiquidacion dl2 WHERE dl2.cveGpoEmpresa = :gpoEmpresa AND dl2.cveEmpresa = :empresa AND dl2.cveLiquidacion = 'T+0') ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findDiasFestivos(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
-     * Busca fines de semana (tipo S)
+     * Busca liquidaciones diferidas (T+1, T+2, etc.)
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.tipoDia = 'S' AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.cveLiquidacion IN ('T+1', 'T+2', 'T+3') ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findFinesDeSemana(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Busca días especiales (tipo E)
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.tipoDia = 'E' AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findDiasEspeciales(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Busca días en un rango de fechas
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fecha BETWEEN :fechaInicio AND :fechaFin AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fechaInformacion BETWEEN :fechaInicio AND :fechaFin ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findByRangoFechas(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                               @Param("empresa") String cveEmpresa, 
                                               @Param("fechaInicio") LocalDate fechaInicio, 
@@ -89,7 +89,7 @@ public interface PfinDiaLiquidacionRepository extends JpaRepository<PfinDiaLiqui
     /**
      * Busca días hábiles en un rango de fechas
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fecha BETWEEN :fechaInicio AND :fechaFin AND dl.esHabil = true AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fechaInformacion BETWEEN :fechaInicio AND :fechaFin AND dl.cveLiquidacion = 'T+0' ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findDiasHabilesEnRango(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                                    @Param("empresa") String cveEmpresa, 
                                                    @Param("fechaInicio") LocalDate fechaInicio, 
@@ -98,7 +98,7 @@ public interface PfinDiaLiquidacionRepository extends JpaRepository<PfinDiaLiqui
     /**
      * Verifica si una fecha es día hábil
      */
-    @Query("SELECT CASE WHEN COUNT(dl) > 0 THEN true ELSE false END FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fecha = :fecha AND dl.esHabil = true AND dl.activo = true")
+    @Query("SELECT CASE WHEN COUNT(dl) > 0 THEN true ELSE false END FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fechaInformacion = :fecha AND dl.cveLiquidacion = 'T+0'")
     boolean esDiaHabil(@Param("gpoEmpresa") String cveGpoEmpresa, 
                       @Param("empresa") String cveEmpresa, 
                       @Param("fecha") LocalDate fecha);
@@ -106,7 +106,7 @@ public interface PfinDiaLiquidacionRepository extends JpaRepository<PfinDiaLiqui
     /**
      * Busca próximo día hábil después de una fecha
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fecha > :fecha AND dl.esHabil = true AND dl.activo = true ORDER BY dl.fecha ASC")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fechaInformacion > :fecha AND dl.cveLiquidacion = 'T+0' ORDER BY dl.fechaInformacion ASC")
     Optional<PfinDiaLiquidacion> findProximoDiaHabilDespuesDe(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                                              @Param("empresa") String cveEmpresa, 
                                                              @Param("fecha") LocalDate fecha);
@@ -114,7 +114,7 @@ public interface PfinDiaLiquidacionRepository extends JpaRepository<PfinDiaLiqui
     /**
      * Busca anterior día hábil antes de una fecha
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fecha < :fecha AND dl.esHabil = true AND dl.activo = true ORDER BY dl.fecha DESC")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fechaInformacion < :fecha AND dl.cveLiquidacion = 'T+0' ORDER BY dl.fechaInformacion DESC")
     Optional<PfinDiaLiquidacion> findAnteriorDiaHabilAntesDe(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                                             @Param("empresa") String cveEmpresa, 
                                                             @Param("fecha") LocalDate fecha);
@@ -122,7 +122,7 @@ public interface PfinDiaLiquidacionRepository extends JpaRepository<PfinDiaLiqui
     /**
      * Cuenta días hábiles en un rango
      */
-    @Query("SELECT COUNT(dl) FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fecha BETWEEN :fechaInicio AND :fechaFin AND dl.esHabil = true AND dl.activo = true")
+    @Query("SELECT COUNT(dl) FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fechaInformacion BETWEEN :fechaInicio AND :fechaFin AND dl.cveLiquidacion = 'T+0'")
     Long countDiasHabilesEnRango(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                 @Param("empresa") String cveEmpresa, 
                                 @Param("fechaInicio") LocalDate fechaInicio, 
@@ -131,13 +131,13 @@ public interface PfinDiaLiquidacionRepository extends JpaRepository<PfinDiaLiqui
     /**
      * Busca días con horario extendido
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.permiteFueraHorario = true AND dl.esHabil = true AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.cveLiquidacion = 'T+0' ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findConHorarioExtendido(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Busca días por día de la semana
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.diaSemana = :diaSemana AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND FUNCTION('DAYOFWEEK', dl.fechaInformacion) = :diaSemana ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findByDiaSemana(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                             @Param("empresa") String cveEmpresa, 
                                             @Param("diaSemana") Integer diaSemana);
@@ -145,24 +145,24 @@ public interface PfinDiaLiquidacionRepository extends JpaRepository<PfinDiaLiqui
     /**
      * Busca días con capacidad limitada
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.capacidadMaxima IS NOT NULL AND dl.capacidadMaxima > 0 AND dl.esHabil = true AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.cveLiquidacion = 'T+0' ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findConCapacidadLimitada(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Verifica si existe el día
      */
-    boolean existsByCveGpoEmpresaAndCveEmpresaAndFecha(String cveGpoEmpresa, String cveEmpresa, LocalDate fecha);
+    boolean existsByCveGpoEmpresaAndCveEmpresaAndFechaInformacion(String cveGpoEmpresa, String cveEmpresa, LocalDate fechaInformacion);
 
     /**
      * Busca días que requieren procesamiento especial
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.observaciones IS NOT NULL AND dl.observaciones != '' AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findConProcesamientoEspecial(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Obtiene horarios de operación
      */
-    @Query("SELECT dl.fecha, dl.horaInicio, dl.horaFin, dl.horaLimite FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fecha BETWEEN :fechaInicio AND :fechaFin AND dl.esHabil = true AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl.fechaInformacion, dl.fechaLiquidacion FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fechaInformacion BETWEEN :fechaInicio AND :fechaFin AND dl.cveLiquidacion = 'T+0' ORDER BY dl.fechaInformacion")
     List<Object[]> getHorariosOperacion(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                        @Param("empresa") String cveEmpresa,
                                        @Param("fechaInicio") LocalDate fechaInicio,
@@ -171,19 +171,19 @@ public interface PfinDiaLiquidacionRepository extends JpaRepository<PfinDiaLiqui
     /**
      * Estadísticas por tipo de día
      */
-    @Query("SELECT dl.tipoDia, COUNT(dl), SUM(CASE WHEN dl.esHabil = true THEN 1 ELSE 0 END) as habiles FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.activo = true GROUP BY dl.tipoDia ORDER BY dl.tipoDia")
+    @Query("SELECT dl.cveLiquidacion, COUNT(dl) FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa GROUP BY dl.cveLiquidacion ORDER BY dl.cveLiquidacion")
     List<Object[]> getEstadisticasPorTipo(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Estadísticas por día de la semana
      */
-    @Query("SELECT dl.diaSemana, COUNT(dl), SUM(CASE WHEN dl.esHabil = true THEN 1 ELSE 0 END) as habiles FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.activo = true GROUP BY dl.diaSemana ORDER BY dl.diaSemana")
+    @Query("SELECT FUNCTION('DAYOFWEEK', dl.fechaInformacion), COUNT(dl) FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa GROUP BY FUNCTION('DAYOFWEEK', dl.fechaInformacion) ORDER BY FUNCTION('DAYOFWEEK', dl.fechaInformacion)")
     List<Object[]> getEstadisticasPorDiaSemana(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Busca próximos días hábiles (N días)
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fecha >= :fechaActual AND dl.esHabil = true AND dl.activo = true ORDER BY dl.fecha ASC")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fechaInformacion >= :fechaActual AND dl.cveLiquidacion = 'T+0' ORDER BY dl.fechaInformacion ASC")
     List<PfinDiaLiquidacion> findProximosDiasHabiles(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                                     @Param("empresa") String cveEmpresa, 
                                                     @Param("fechaActual") LocalDate fechaActual);
@@ -191,9 +191,9 @@ public interface PfinDiaLiquidacionRepository extends JpaRepository<PfinDiaLiqui
     /**
      * Calcula fecha de liquidación agregando días hábiles
      */
-    @Query("SELECT dl.fecha FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa " +
-           "AND dl.fecha > :fechaBase AND dl.esHabil = true AND dl.activo = true " +
-           "ORDER BY dl.fecha ASC")
+    @Query("SELECT dl.fechaInformacion FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa " +
+           "AND dl.fechaInformacion > :fechaBase AND dl.cveLiquidacion = 'T+0' " +
+           "ORDER BY dl.fechaInformacion ASC")
     List<LocalDate> calcularFechaLiquidacion(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                            @Param("empresa") String cveEmpresa, 
                                            @Param("fechaBase") LocalDate fechaBase);
@@ -201,15 +201,13 @@ public interface PfinDiaLiquidacionRepository extends JpaRepository<PfinDiaLiqui
     /**
      * Busca días con horario especial
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND " +
-           "(dl.horaInicio != '0900' OR dl.horaFin != '1700' OR dl.horaLimite != '1630') " +
-           "AND dl.esHabil = true AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findConHorarioEspecial(@Param("gpoEmpresa") String cveGpoEmpresa, @Param("empresa") String cveEmpresa);
 
     /**
      * Busca días del año actual
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND YEAR(dl.fecha) = :anio AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND YEAR(dl.fechaInformacion) = :anio ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findByAnio(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                        @Param("empresa") String cveEmpresa, 
                                        @Param("anio") Integer anio);
@@ -217,7 +215,7 @@ public interface PfinDiaLiquidacionRepository extends JpaRepository<PfinDiaLiqui
     /**
      * Busca días del mes actual
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND YEAR(dl.fecha) = :anio AND MONTH(dl.fecha) = :mes AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND YEAR(dl.fechaInformacion) = :anio AND MONTH(dl.fechaInformacion) = :mes ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findByAnioYMes(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                            @Param("empresa") String cveEmpresa, 
                                            @Param("anio") Integer anio, 
@@ -226,7 +224,7 @@ public interface PfinDiaLiquidacionRepository extends JpaRepository<PfinDiaLiqui
     /**
      * Valida consistencia de días consecutivos (simplificado)
      */
-    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fecha < :fechaLimite AND dl.activo = true ORDER BY dl.fecha")
+    @Query("SELECT dl FROM PfinDiaLiquidacion dl WHERE dl.cveGpoEmpresa = :gpoEmpresa AND dl.cveEmpresa = :empresa AND dl.fechaInformacion < :fechaLimite ORDER BY dl.fechaInformacion")
     List<PfinDiaLiquidacion> findDiasConInconsistencia(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                                       @Param("empresa") String cveEmpresa, 
                                                       @Param("fechaLimite") LocalDate fechaLimite);

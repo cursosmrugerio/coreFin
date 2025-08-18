@@ -15,13 +15,15 @@ public class PfinDiaFestivoId implements Serializable {
     
     private String cveGpoEmpresa;
     private String cveEmpresa;
-    private LocalDate fecha;
+    private String cvePais;
+    private LocalDate fechaFestivo;
     
     public PfinDiaFestivoId() {}
     
-    public PfinDiaFestivoId(String cveGpoEmpresa, String cveEmpresa, LocalDate fecha) {
+    public PfinDiaFestivoId(String cveGpoEmpresa, String cveEmpresa, String cvePais, LocalDate fechaFestivo) {
         this.cveGpoEmpresa = cveGpoEmpresa;
         this.cveEmpresa = cveEmpresa;
-        this.fecha = fecha;
+        this.cvePais = cvePais;
+        this.fechaFestivo = fechaFestivo;
     }
 }
