@@ -33,7 +33,6 @@ import java.util.List;
 @RequestMapping("/api/v1/configuracion-automatica")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*")
 @Tag(name = "Configuración Automática", 
      description = "APIs para generación automática de pre-movimientos con conceptos configurados")
 public class ConfiguracionOperacionConceptoController {

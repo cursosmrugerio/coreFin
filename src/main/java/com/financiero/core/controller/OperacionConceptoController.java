@@ -23,7 +23,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/operacion-concepto")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*")
 @Tag(name = "Operación-Concepto", description = "Configuración automática de conceptos por operación")
 public class OperacionConceptoController {
 

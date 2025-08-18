@@ -21,7 +21,6 @@ import java.util.Map;
 @RequestMapping("/api/calendario")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*")
 public class CalendarioController {
 
     private final CalendarioService calendarioService;

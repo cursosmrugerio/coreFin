@@ -30,7 +30,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/parametros")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*")
 @Tag(name = "Parámetros", description = "Gestión de parámetros del sistema y funciones equivalentes a PKG_PROCESOS")
 public class ParametroController {
 

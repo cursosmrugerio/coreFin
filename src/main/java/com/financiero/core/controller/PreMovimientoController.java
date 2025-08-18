@@ -36,7 +36,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/pre-movimientos")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*")
 @Tag(name = "Pre-movimientos", description = "Gestión de intenciones de transacción que NO afectan saldos")
 public class PreMovimientoController {
 

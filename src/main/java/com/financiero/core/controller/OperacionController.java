@@ -23,7 +23,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/operaciones")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*")
 @Tag(name = "Operaciones", description = "Gestión del catálogo de operaciones financieras")
 public class OperacionController {
 

@@ -33,7 +33,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/movimientos")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*")
 @Tag(name = "Movimientos", description = "Gestión de transacciones definitivas que SÍ afectan saldos")
 public class MovimientoController {
 

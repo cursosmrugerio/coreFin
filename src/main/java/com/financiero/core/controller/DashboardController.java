@@ -27,7 +27,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/dashboard")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*")
 @Tag(name = "Dashboard", description = "Endpoints específicos para el Dashboard del Frontend")
 public class DashboardController {
 

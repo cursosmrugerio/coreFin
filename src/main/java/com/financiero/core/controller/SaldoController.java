@@ -31,7 +31,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/saldos")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*")
 @Tag(name = "Saldos", description = "Gestión y consulta de saldos, bloqueos y verificación de fondos")
 public class SaldoController {
 
