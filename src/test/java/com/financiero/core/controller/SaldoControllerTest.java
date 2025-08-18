@@ -59,8 +59,8 @@ class SaldoControllerTest {
         saldo.setSaldoActual(new BigDecimal("10000.00"));
         saldo.setSaldoBloqueado(new BigDecimal("1000.00"));
         saldo.setSaldoDisponible(new BigDecimal("9000.00"));
-        saldo.setFCorte(LocalDate.now());
-        saldo.setNumMovimientos(5);
+        // saldo.setFCorte(LocalDate.now()); // Método no existe en la entidad
+        // saldo.setNumMovimientos(5); // Método no existe en la entidad
         saldo.setFhActualizacion(LocalDateTime.now());
 
         // Saldo histórico de prueba

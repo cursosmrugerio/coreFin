@@ -59,7 +59,7 @@ class PreMovimientoControllerTest {
         preMovimiento.setCveOperacion("DEPOSITO");
         preMovimiento.setCveDivisa("MXN");
         preMovimiento.setImpNeto(new BigDecimal("5000.00"));
-        preMovimiento.setFOperacion(LocalDate.now());
+        preMovimiento.setFOperacion(LocalDate.now().minusDays(1));
         preMovimiento.setFLiquidacion(LocalDate.now());
         preMovimiento.setSitPreMovimiento("NP");
         preMovimiento.setCveUsuario("TEST_USER");

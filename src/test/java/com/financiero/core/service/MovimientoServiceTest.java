@@ -134,6 +134,7 @@ class MovimientoServiceTest {
     @Test
     void procesarPreMovimiento_ConPreMovimientoValido_DebeCrearMovimiento() {
         // Arrange
+        preMovimiento.setConceptos(Arrays.asList(crearPreMovimientoDetalle())); // Agregar conceptos necesarios
         when(preMovimientoService.obtenerPreMovimientoConConceptos(gpoEmpresa, empresa, 1L))
                 .thenReturn(Optional.of(preMovimiento));
         when(preMovimientoService.cambiarEstado(anyString(), anyString(), anyLong(), eq("PV"), anyString()))
@@ -589,9 +590,9 @@ class MovimientoServiceTest {
         pre.setCveMercado("LOC");
         pre.setCveMedio("EFE");
         pre.setImpNeto(BigDecimal.valueOf(1000));
-        pre.setFOperacion(LocalDate.now());
-        pre.setFLiquidacion(LocalDate.now().plusDays(1));
-        pre.setFAplicacion(LocalDate.now());
+        pre.setFOperacion(LocalDate.now().minusDays(1));
+        pre.setFLiquidacion(LocalDate.now());
+        pre.setFAplicacion(LocalDate.now().minusDays(1));
         pre.setPrecOperacion(BigDecimal.valueOf(100));
         pre.setTipoCambio(BigDecimal.ONE);
         pre.setIdReferencia(1001L);
@@ -616,9 +617,9 @@ class MovimientoServiceTest {
         mov.setCveMercado("LOC");
         mov.setCveMedio("EFE");
         mov.setImpNeto(BigDecimal.valueOf(1000));
-        mov.setFOperacion(LocalDate.now());
-        mov.setFLiquidacion(LocalDate.now().plusDays(1));
-        mov.setFAplicacion(LocalDate.now());
+        mov.setFOperacion(LocalDate.now().minusDays(1));
+        mov.setFLiquidacion(LocalDate.now());
+        mov.setFAplicacion(LocalDate.now().minusDays(1));
         mov.setPrecOperacion(BigDecimal.valueOf(100));
         mov.setTipoCambio(BigDecimal.ONE);
         mov.setIdReferencia(1001L);

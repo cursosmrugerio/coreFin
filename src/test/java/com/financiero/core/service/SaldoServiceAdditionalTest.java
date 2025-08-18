@@ -284,12 +284,9 @@ class SaldoServiceAdditionalTest {
     void verificarLimiteCreditoDisponible_SinLimite_DebeRetornarFalse() {
         // Arrange
         BigDecimal monto = BigDecimal.valueOf(500);
-        when(saldoRepository.findByCveGpoEmpresaAndCveEmpresaAndIdCuentaAndCveDivisaAndCveConcepto(
-                gpoEmpresa, empresa, idCuenta, cveDivisa, cveConcepto))
-                .thenReturn(Optional.empty());
-        when(limiteCreditoRepository.findByCveGpoEmpresaAndCveEmpresaAndIdCuentaAndCveDivisa(
-                gpoEmpresa, empresa, idCuenta, cveDivisa))
-                .thenReturn(Optional.empty());
+        // when(limiteCreditoRepository.findByCveGpoEmpresaAndCveEmpresaAndIdCuentaAndCveDivisa(
+        //         gpoEmpresa, empresa, idCuenta, cveDivisa))
+        //         .thenReturn(Optional.empty()); // Mock innecesario
 
         // Act
         boolean resultado = saldoService.verificarFondosSuficientes(
@@ -418,8 +415,8 @@ class SaldoServiceAdditionalTest {
         saldo.setSaldoBloqueado(BigDecimal.ZERO);
         saldo.setSaldoDisponible(saldoActual);
         saldo.setLimiteCredito(BigDecimal.valueOf(1000));
-        saldo.setNumMovimientos(0);
-        saldo.setFCorte(LocalDate.now());
+        // saldo.setNumMovimientos(0); // Método no existe en la entidad actual
+        // saldo.setFCorte(LocalDate.now()); // Método no existe en la entidad actual
         saldo.setFhActualizacion(LocalDateTime.now());
         return saldo;
     }

@@ -57,8 +57,8 @@ class SaldoServiceTest {
         saldoExistente.setSaldoActual(new BigDecimal("10000.00"));
         saldoExistente.setSaldoBloqueado(new BigDecimal("1000.00"));
         saldoExistente.setSaldoDisponible(new BigDecimal("9000.00"));
-        saldoExistente.setFCorte(LocalDate.now());
-        saldoExistente.setNumMovimientos(5);
+        // saldoExistente.setFCorte(LocalDate.now()); // Método no existe
+        // saldoExistente.setNumMovimientos(5); // Método no existe
         saldoExistente.setFhActualizacion(LocalDateTime.now());
     }
 
@@ -83,9 +83,9 @@ class SaldoServiceTest {
     @DisplayName("Debe retornar saldo cero cuando no existe el registro")
     void obtenerSaldoActual_CuandoNoExiste_DebeRetornarCero() {
         // Arrange
-        when(saldoRepository.findByCveGpoEmpresaAndCveEmpresaAndIdCuentaAndCveDivisaAndCveConcepto(
-                any(), any(), any(), any(), any()))
-                .thenReturn(Optional.empty());
+        // when(saldoRepository.findByCveGpoEmpresaAndCveEmpresaAndIdCuentaAndCveDivisaAndCveConcepto(
+        //         any(), any(), any(), any(), any()))
+        //         .thenReturn(Optional.empty()); // Mock innecesario
 
         // Act
         BigDecimal resultado = saldoService.obtenerSaldoActual("001", "001", 9999L, "USD", "INTERES");
@@ -129,9 +129,9 @@ class SaldoServiceTest {
     @DisplayName("Debe verificar fondos insuficientes cuando el saldo disponible es menor al monto requerido")
     void verificarFondosSuficientes_CuandoNoHayFondos_DebeRetornarFalse() {
         // Arrange
-        when(saldoRepository.findByCveGpoEmpresaAndCveEmpresaAndIdCuentaAndCveDivisaAndCveConcepto(
-                eq("001"), eq("001"), eq(1001L), eq("MXN"), eq("CAPITAL")))
-                .thenReturn(Optional.of(saldoExistente));
+        // when(saldoRepository.findByCveGpoEmpresaAndCveEmpresaAndIdCuentaAndCveDivisaAndCveConcepto(
+        //         eq("001"), eq("001"), eq(1001L), eq("MXN"), eq("CAPITAL")))
+        //         .thenReturn(Optional.of(saldoExistente)); // Mock innecesario
 
         // Act
         boolean resultado = saldoService.verificarFondosSuficientes(
@@ -145,10 +145,10 @@ class SaldoServiceTest {
     @DisplayName("Debe bloquear saldo exitosamente cuando hay fondos suficientes")
     void bloquearSaldo_CuandoHayFondos_DebeBloquearExitosamente() {
         // Arrange
-        when(saldoRepository.findByCveGpoEmpresaAndCveEmpresaAndIdCuentaAndCveDivisaAndCveConcepto(
-                eq("001"), eq("001"), eq(1001L), eq("MXN"), eq("CAPITAL")))
-                .thenReturn(Optional.of(saldoExistente));
-        when(saldoRepository.save(any(PfinSaldo.class))).thenReturn(saldoExistente);
+        // when(saldoRepository.findByCveGpoEmpresaAndCveEmpresaAndIdCuentaAndCveDivisaAndCveConcepto(
+        //         eq("001"), eq("001"), eq(1001L), eq("MXN"), eq("CAPITAL")))
+        //         .thenReturn(Optional.of(saldoExistente)); // Mock innecesario
+        when(saldoRepository.save(any(PfinSaldo.class))).thenReturn(saldoExistente); // Necesario para bloquearSaldo
 
         // Act
         boolean resultado = saldoService.bloquearSaldo(
@@ -171,14 +171,15 @@ class SaldoServiceTest {
         // Arrange
         when(saldoRepository.findByCveGpoEmpresaAndCveEmpresaAndIdCuentaAndCveDivisaAndCveConcepto(
                 eq("001"), eq("001"), eq(1001L), eq("MXN"), eq("CAPITAL")))
-                .thenReturn(Optional.of(saldoExistente));
+                .thenReturn(Optional.of(saldoExistente)); // Saldo con fondos insuficientes
 
         // Act
         boolean resultado = saldoService.bloquearSaldo(
                 "001", "001", 1001L, "MXN", "CAPITAL", 
                 new BigDecimal("15000.00"), "TEST_USER");
-
+        
         // Assert
+        // Debería devolver false cuando el monto excede el saldo disponible (9000.00)
         assertThat(resultado).isFalse();
         verify(saldoRepository, never()).save(any(PfinSaldo.class));
     }

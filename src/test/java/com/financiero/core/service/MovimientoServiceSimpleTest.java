@@ -381,8 +381,8 @@ class MovimientoServiceSimpleTest {
         preMovimiento.setCveDivisa("USD");
         preMovimiento.setCveOperacion("DEPO");
         preMovimiento.setImpNeto(BigDecimal.valueOf(1000));
-        preMovimiento.setFOperacion(LocalDate.now());
-        preMovimiento.setFLiquidacion(LocalDate.now().plusDays(1));
+        preMovimiento.setFOperacion(LocalDate.now().minusDays(1));
+        preMovimiento.setFLiquidacion(LocalDate.now());
         preMovimiento.setConceptos(new ArrayList<>());
         return preMovimiento;
     }
@@ -407,8 +407,8 @@ class MovimientoServiceSimpleTest {
         movimiento.setCveDivisa("USD");
         movimiento.setCveOperacion("DEPO");
         movimiento.setImpNeto(BigDecimal.valueOf(1000));
-        movimiento.setFOperacion(LocalDate.now());
-        movimiento.setFLiquidacion(LocalDate.now().plusDays(1));
+        movimiento.setFOperacion(LocalDate.now().minusDays(1));
+        movimiento.setFLiquidacion(LocalDate.now());
         movimiento.setSitMovimiento("PV");
         movimiento.setCveUsuario(usuario);
         movimiento.setFhRegistro(LocalDateTime.now());

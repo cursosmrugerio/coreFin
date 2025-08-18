@@ -61,7 +61,7 @@ class MovimientoControllerTest {
         movimiento.setCveOperacion("DEPOSITO");
         movimiento.setCveDivisa("MXN");
         movimiento.setImpNeto(new BigDecimal("5000.00"));
-        movimiento.setFOperacion(LocalDate.now());
+        movimiento.setFOperacion(LocalDate.now().minusDays(1));
         movimiento.setFLiquidacion(LocalDate.now());
         movimiento.setSitMovimiento("PV");
         movimiento.setCveUsuario("TEST_USER");

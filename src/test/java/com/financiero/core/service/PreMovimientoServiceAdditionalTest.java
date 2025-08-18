@@ -41,7 +41,7 @@ class PreMovimientoServiceAdditionalTest {
     private String gpoEmpresa = "001";
     private String empresa = "001";
     private String usuario = "TEST_USER";
-    private LocalDate fechaTest = LocalDate.now().minusDays(1);
+    private LocalDate fechaTest = LocalDate.now().minusDays(10); // Usar fecha mucho más segura
 
     private PfinPreMovimiento preMovimientoTest;
     private PfinCatOperacion operacionTest;
@@ -270,6 +270,7 @@ class PreMovimientoServiceAdditionalTest {
         when(preMovimientoRepository.findNextId(gpoEmpresa, empresa)).thenReturn(1L);
         when(operacionRepository.findByCveGpoEmpresaAndCveEmpresaAndCveOperacion(gpoEmpresa, empresa, "DEPO"))
                 .thenReturn(Optional.of(operacionTest));
+        when(parametroService.dameFechaSistema(gpoEmpresa, empresa)).thenReturn(fechaTest);
         when(calendarioService.esDiaHabil(gpoEmpresa, empresa, fechaTest)).thenReturn(false);
         when(calendarioService.obtenerProximoDiaHabil(gpoEmpresa, empresa, fechaTest)).thenReturn(fechaLiquidacionEsperada);
         when(preMovimientoRepository.save(any(PfinPreMovimiento.class))).thenReturn(preMovimientoTest);
@@ -430,7 +431,7 @@ class PreMovimientoServiceAdditionalTest {
     @DisplayName("crearPreMovimientoConFechaSistema - Debe usar fecha del sistema")
     void crearPreMovimientoConFechaSistema_DebeUsarFechaSistema() {
         // Arrange
-        LocalDate fechaSistema = LocalDate.now().minusDays(1);
+        LocalDate fechaSistema = LocalDate.now().minusDays(10);
         
         // Configurar mocks para el flujo completo
         when(preMovimientoRepository.findNextId(gpoEmpresa, empresa)).thenReturn(1L);

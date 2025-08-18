@@ -492,8 +492,8 @@ class MovimientoServiceComprehensiveTest {
         when(calendarioService.esDiaHabil(gpoEmpresa, empresa, fechaTest)).thenReturn(true);
         when(movimientoDetRepository.findByMovimiento(gpoEmpresa, empresa, 100L))
                 .thenReturn(Arrays.asList(movimientoDetTest));
-        when(saldoService.obtenerSaldoActual(anyString(), anyString(), anyLong(), anyString(), anyString()))
-                .thenReturn(BigDecimal.valueOf(5000));
+        // when(saldoService.obtenerSaldoActual(anyString(), anyString(), anyLong(), anyString(), anyString()))
+        //         .thenReturn(BigDecimal.valueOf(5000)); // Mock innecesario
         when(movimientoRepository.save(any(PfinMovimiento.class))).thenReturn(movimientoTest);
 
         // Act

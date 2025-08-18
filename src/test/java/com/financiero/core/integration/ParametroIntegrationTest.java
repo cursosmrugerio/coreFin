@@ -47,15 +47,15 @@ class ParametroIntegrationTest {
         assertThat(fechaInicial).isNotNull();
 
         // 2. Validar que CalendarioService puede usar la fecha del sistema
-        LocalDate fechaSistemaCalendario = calendarioService.obtenerFechaSistema(CVE_GPO_EMPRESA, CVE_EMPRESA);
+        LocalDate fechaSistemaCalendario = parametroService.dameFechaSistema(CVE_GPO_EMPRESA, CVE_EMPRESA);
         assertThat(fechaSistemaCalendario).isEqualTo(fechaInicial);
 
         // 3. Avanzar fecha del sistema un día (RecorreFecha)
         LocalDate fechaAvanzada = parametroService.recorreFecha(CVE_GPO_EMPRESA, CVE_EMPRESA, USUARIO_PRUEBA);
         assertThat(fechaAvanzada).isEqualTo(fechaInicial.plusDays(1));
 
-        // 4. Validar que CalendarioService refleja el cambio
-        LocalDate fechaSistemaNueva = calendarioService.obtenerFechaSistema(CVE_GPO_EMPRESA, CVE_EMPRESA);
+        // 4. Validar que ParametroService refleja el cambio
+        LocalDate fechaSistemaNueva = parametroService.dameFechaSistema(CVE_GPO_EMPRESA, CVE_EMPRESA);
         assertThat(fechaSistemaNueva).isEqualTo(fechaAvanzada);
 
         // 5. Validar información del sistema integrada

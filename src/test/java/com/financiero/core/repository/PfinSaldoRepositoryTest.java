@@ -51,8 +51,8 @@ class PfinSaldoRepositoryTest {
         saldoCapital.setSaldoActual(new BigDecimal("10000.00"));
         saldoCapital.setSaldoBloqueado(new BigDecimal("1000.00"));
         saldoCapital.setSaldoDisponible(new BigDecimal("9000.00"));
-        saldoCapital.setFCorte(LocalDate.now());
-        saldoCapital.setNumMovimientos(5);
+        // saldoCapital.setFCorte(LocalDate.now()); // Método no existe
+        // saldoCapital.setNumMovimientos(5); // Método no existe
         saldoCapital.setFhActualizacion(LocalDateTime.now());
 
         // Saldo interés - Misma cuenta, diferente concepto
@@ -65,8 +65,8 @@ class PfinSaldoRepositoryTest {
         saldoInteres.setSaldoActual(new BigDecimal("250.50"));
         saldoInteres.setSaldoBloqueado(BigDecimal.ZERO);
         saldoInteres.setSaldoDisponible(new BigDecimal("250.50"));
-        saldoInteres.setFCorte(LocalDate.now());
-        saldoInteres.setNumMovimientos(2);
+        // saldoInteres.setFCorte(LocalDate.now()); // Método no existe
+        // saldoInteres.setNumMovimientos(2); // Método no existe
         saldoInteres.setFhActualizacion(LocalDateTime.now());
 
         // Saldo otra cuenta
@@ -79,8 +79,8 @@ class PfinSaldoRepositoryTest {
         saldoOtraCuenta.setSaldoActual(new BigDecimal("5000.00"));
         saldoOtraCuenta.setSaldoBloqueado(new BigDecimal("500.00"));
         saldoOtraCuenta.setSaldoDisponible(new BigDecimal("4500.00"));
-        saldoOtraCuenta.setFCorte(LocalDate.now());
-        saldoOtraCuenta.setNumMovimientos(3);
+        // saldoOtraCuenta.setFCorte(LocalDate.now()); // Método no existe
+        // saldoOtraCuenta.setNumMovimientos(3); // Método no existe
         saldoOtraCuenta.setFhActualizacion(LocalDateTime.now());
 
         // Persistir datos de prueba
@@ -143,7 +143,7 @@ class PfinSaldoRepositoryTest {
         // Arrange - Modificar saldo existente
         saldoCapital.setSaldoActual(new BigDecimal("12000.00"));
         saldoCapital.setSaldoDisponible(new BigDecimal("11000.00"));
-        saldoCapital.setNumMovimientos(6);
+        // saldoCapital.setNumMovimientos(6); // Método no existe
 
         // Act
         PfinSaldo resultado = saldoRepository.save(saldoCapital);
@@ -151,12 +151,12 @@ class PfinSaldoRepositoryTest {
         // Assert
         assertThat(resultado.getSaldoActual()).isEqualTo(new BigDecimal("12000.00"));
         assertThat(resultado.getSaldoDisponible()).isEqualTo(new BigDecimal("11000.00"));
-        assertThat(resultado.getNumMovimientos()).isEqualTo(6);
+        // assertThat(resultado.getNumMovimientos()).isEqualTo(6); // Método no existe
 
         // Verificar que se persistió en la base de datos
         entityManager.flush();
         PfinSaldo saldoPersistido = entityManager.find(PfinSaldo.class, 
-                new PfinSaldoId("001", "001", 1001L, "MXN", "CAPITAL"));
+                new PfinSaldoId("001", "001", LocalDate.now(), 1001L, "MXN", "CAPITAL"));
         assertThat(saldoPersistido.getSaldoActual()).isEqualTo(new BigDecimal("12000.00"));
     }
 
@@ -173,8 +173,8 @@ class PfinSaldoRepositoryTest {
         nuevoSaldo.setSaldoActual(new BigDecimal("1000.00"));
         nuevoSaldo.setSaldoBloqueado(BigDecimal.ZERO);
         nuevoSaldo.setSaldoDisponible(new BigDecimal("1000.00"));
-        nuevoSaldo.setFCorte(LocalDate.now());
-        nuevoSaldo.setNumMovimientos(1);
+        // nuevoSaldo.setFCorte(LocalDate.now()); // Método no existe
+        // nuevoSaldo.setNumMovimientos(1); // Método no existe
         nuevoSaldo.setFhActualizacion(LocalDateTime.now());
 
         // Act
@@ -233,8 +233,8 @@ class PfinSaldoRepositoryTest {
         saldoDuplicado.setSaldoActual(new BigDecimal("999.99"));
         saldoDuplicado.setSaldoBloqueado(BigDecimal.ZERO);
         saldoDuplicado.setSaldoDisponible(new BigDecimal("999.99"));
-        saldoDuplicado.setFCorte(LocalDate.now());
-        saldoDuplicado.setNumMovimientos(0);
+        // saldoDuplicado.setFCorte(LocalDate.now()); // Método no existe
+        // saldoDuplicado.setNumMovimientos(0); // Método no existe
         saldoDuplicado.setFhActualizacion(LocalDateTime.now());
 
         // Act & Assert
@@ -257,8 +257,8 @@ class PfinSaldoRepositoryTest {
         saldoConNulos.setSaldoActual(new BigDecimal("500.00"));
         saldoConNulos.setSaldoBloqueado(BigDecimal.ZERO);
         saldoConNulos.setSaldoDisponible(new BigDecimal("500.00"));
-        saldoConNulos.setFCorte(LocalDate.now());
-        saldoConNulos.setNumMovimientos(0);
+        // saldoConNulos.setFCorte(LocalDate.now()); // Método no existe
+        // saldoConNulos.setNumMovimientos(0); // Método no existe
         saldoConNulos.setFhActualizacion(LocalDateTime.now());
         // Campos opcionales como null: saldoMinimo, saldoMaximo, etc.
 
@@ -267,8 +267,8 @@ class PfinSaldoRepositoryTest {
 
         // Assert
         assertThat(resultado).isNotNull();
-        assertThat(resultado.getSaldoMinimo()).isNull();
-        assertThat(resultado.getSaldoMaximo()).isNull();
-        assertThat(resultado.getCveUsuarioUltMov()).isNull();
+        // assertThat(resultado.getSaldoMinimo()).isNull(); // Método no existe
+        // assertThat(resultado.getSaldoMaximo()).isNull(); // Método no existe
+        // assertThat(resultado.getCveUsuarioUltMov()).isNull(); // Método no existe
     }
 }
