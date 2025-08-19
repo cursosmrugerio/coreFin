@@ -341,20 +341,68 @@ public class MovimientoController {
     /**
      * Obtener resumen de estados de movimientos
      */
+    @Operation(
+        summary = "Obtener resumen de estados de movimientos",
+        description = "Obtiene un resumen consolidado con conteos e importes por cada estado (NP, PV, PR, CA). " +
+                     "Incluye tanto pre-movimientos como movimientos definitivos."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Resumen obtenido exitosamente"),
+        @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
     @GetMapping("/{gpoEmpresa}/{empresa}/resumen-estados")
     public ResponseEntity<?> obtenerResumenEstados(
+            @Parameter(description = "Código del grupo de empresa", example = "001")
             @PathVariable String gpoEmpresa,
+            @Parameter(description = "Código de la empresa", example = "001")
             @PathVariable String empresa) {
         
         try {
-            // Aquí podrías agregar un método específico al servicio para obtener conteos por estado
+            List<Map<String, Object>> resumenEstados = movimientoService.obtenerResumenEstados(gpoEmpresa, empresa);
+            
             return ResponseEntity.ok(Map.of(
-                    "mensaje", "Endpoint para resumen de estados implementado",
-                    "timestamp", System.currentTimeMillis()
+                    "estados", resumenEstados,
+                    "timestamp", System.currentTimeMillis(),
+                    "totalEstados", resumenEstados.size()
             ));
             
         } catch (Exception e) {
             log.error("Error obteniendo resumen de estados", e);
+            return ResponseEntity.internalServerError().body(Map.of("error", "Error interno del servidor"));
+        }
+    }
+
+    /**
+     * Obtener lista completa de estados de movimientos (pre-movimientos + movimientos)
+     */
+    @Operation(
+        summary = "Obtener lista completa de estados de movimientos",
+        description = "Obtiene una lista combinada de pre-movimientos y movimientos con todos sus estados. " +
+                     "Útil para mostrar el flujo completo de transacciones en la interfaz de usuario."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Lista obtenida exitosamente"),
+        @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
+    @GetMapping("/{gpoEmpresa}/{empresa}/estados-movimientos")
+    public ResponseEntity<?> obtenerEstadosMovimientos(
+            @Parameter(description = "Código del grupo de empresa", example = "001")
+            @PathVariable String gpoEmpresa,
+            @Parameter(description = "Código de la empresa", example = "001")
+            @PathVariable String empresa) {
+        
+        try {
+            List<Map<String, Object>> estadosMovimientos = movimientoService
+                    .obtenerEstadosMovimientosCombinados(gpoEmpresa, empresa);
+            
+            return ResponseEntity.ok(Map.of(
+                    "movimientos", estadosMovimientos,
+                    "total", estadosMovimientos.size(),
+                    "timestamp", System.currentTimeMillis()
+            ));
+            
+        } catch (Exception e) {
+            log.error("Error obteniendo estados de movimientos", e);
             return ResponseEntity.internalServerError().body(Map.of("error", "Error interno del servidor"));
         }
     }

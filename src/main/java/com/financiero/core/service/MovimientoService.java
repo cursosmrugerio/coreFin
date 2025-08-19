@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -247,6 +248,139 @@ public class MovimientoService {
             movimientoRepository.countByEstado(cveGpoEmpresa, cveEmpresa, "PR"),
             movimientoRepository.sumImportesByEstado(cveGpoEmpresa, cveEmpresa, "PR")
         };
+    }
+
+    /**
+     * Obtiene resumen de estados de movimientos (incluye pre-movimientos)
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> obtenerResumenEstados(String cveGpoEmpresa, String cveEmpresa) {
+        List<Map<String, Object>> estadosData = new ArrayList<>();
+        
+        // Obtener conteos de pre-movimientos
+        Long countPreNP = preMovimientoRepository.countByEstado(cveGpoEmpresa, cveEmpresa, "NP");
+        Long countPrePV = preMovimientoRepository.countByEstado(cveGpoEmpresa, cveEmpresa, "PV");
+        Long countPrePR = preMovimientoRepository.countByEstado(cveGpoEmpresa, cveEmpresa, "PR");
+        Long countPreCA = preMovimientoRepository.countByEstado(cveGpoEmpresa, cveEmpresa, "CA");
+        
+        // Obtener conteos de movimientos
+        Long countMovPV = movimientoRepository.countByEstado(cveGpoEmpresa, cveEmpresa, "PV");
+        Long countMovPR = movimientoRepository.countByEstado(cveGpoEmpresa, cveEmpresa, "PR");
+        Long countMovCA = movimientoRepository.countByEstado(cveGpoEmpresa, cveEmpresa, "CA");
+        
+        // Obtener importes totales
+        BigDecimal importePreNP = preMovimientoRepository.sumImportesByEstado(cveGpoEmpresa, cveEmpresa, "NP") != null 
+            ? preMovimientoRepository.sumImportesByEstado(cveGpoEmpresa, cveEmpresa, "NP") : BigDecimal.ZERO;
+        BigDecimal importeMovPR = movimientoRepository.sumImportesByEstado(cveGpoEmpresa, cveEmpresa, "PR") != null 
+            ? movimientoRepository.sumImportesByEstado(cveGpoEmpresa, cveEmpresa, "PR") : BigDecimal.ZERO;
+        
+        // Estado NP - No Procesados (solo pre-movimientos)
+        Map<String, Object> estadoNP = new java.util.HashMap<>();
+        estadoNP.put("estado", "NP");
+        estadoNP.put("nombre", "No Procesado");
+        estadoNP.put("descripcion", "Pre-movimientos recién creados, no afectan saldos");
+        estadoNP.put("conteoPreMovimientos", countPreNP);
+        estadoNP.put("conteoMovimientos", 0L);
+        estadoNP.put("total", countPreNP);
+        estadoNP.put("importeTotal", importePreNP);
+        estadoNP.put("color", "#6b7280");
+        estadoNP.put("icon", "fas fa-clock");
+        estadoNP.put("reversible", true);
+        estadoNP.put("afectaSaldo", false);
+        estadosData.add(estadoNP);
+        
+        // Estado PV - Procesados Virtuales
+        Map<String, Object> estadoPV = new java.util.HashMap<>();
+        estadoPV.put("estado", "PV");
+        estadoPV.put("nombre", "Procesado Virtual");
+        estadoPV.put("descripcion", "Validados pero no definitivos, pueden revertirse");
+        estadoPV.put("conteoPreMovimientos", countPrePV);
+        estadoPV.put("conteoMovimientos", countMovPV);
+        estadoPV.put("total", countPrePV + countMovPV);
+        estadoPV.put("importeTotal", BigDecimal.ZERO); // Los PV no afectan saldos aún
+        estadoPV.put("color", "#f59e0b");
+        estadoPV.put("icon", "fas fa-hourglass-half");
+        estadoPV.put("reversible", true);
+        estadoPV.put("afectaSaldo", false);
+        estadosData.add(estadoPV);
+        
+        // Estado PR - Procesados Reales  
+        Map<String, Object> estadoPR = new java.util.HashMap<>();
+        estadoPR.put("estado", "PR");
+        estadoPR.put("nombre", "Procesado Real");
+        estadoPR.put("descripcion", "Definitivos, SÍ afectan saldos, solo cancelables");
+        estadoPR.put("conteoPreMovimientos", countPrePR);
+        estadoPR.put("conteoMovimientos", countMovPR);
+        estadoPR.put("total", countPrePR + countMovPR);
+        estadoPR.put("importeTotal", importeMovPR);
+        estadoPR.put("color", "#10b981");
+        estadoPR.put("icon", "fas fa-check-circle");
+        estadoPR.put("reversible", false);
+        estadoPR.put("afectaSaldo", true);
+        estadosData.add(estadoPR);
+        
+        // Estado CA - Cancelados
+        Map<String, Object> estadoCA = new java.util.HashMap<>();
+        estadoCA.put("estado", "CA");
+        estadoCA.put("nombre", "Cancelado");
+        estadoCA.put("descripcion", "Anulados formalmente, irreversibles");
+        estadoCA.put("conteoPreMovimientos", countPreCA);
+        estadoCA.put("conteoMovimientos", countMovCA);
+        estadoCA.put("total", countPreCA + countMovCA);
+        estadoCA.put("importeTotal", BigDecimal.ZERO); // Los cancelados no tienen impacto neto
+        estadoCA.put("color", "#ef4444");
+        estadoCA.put("icon", "fas fa-times-circle");
+        estadoCA.put("reversible", false);
+        estadoCA.put("afectaSaldo", false);
+        estadosData.add(estadoCA);
+        
+        return estadosData;
+    }
+
+    /**
+     * Obtiene lista combinada de pre-movimientos y movimientos para estados de movimientos
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> obtenerEstadosMovimientosCombinados(String cveGpoEmpresa, String cveEmpresa) {
+        List<Map<String, Object>> resultado = new ArrayList<>();
+        
+        // Obtener pre-movimientos
+        List<PfinPreMovimiento> preMovimientos = preMovimientoRepository.findByCveGpoEmpresaAndCveEmpresa(cveGpoEmpresa, cveEmpresa);
+        
+        for (PfinPreMovimiento pre : preMovimientos) {
+            Map<String, Object> item = new java.util.HashMap<>();
+            item.put("idMovimiento", null);
+            item.put("idPreMovimiento", pre.getIdPreMovimiento());
+            item.put("idCuenta", pre.getIdCuenta());
+            item.put("cveOperacion", pre.getCveOperacion());
+            item.put("impNeto", pre.getImpNeto());
+            item.put("sitMovimiento", pre.getSitPreMovimiento());
+            item.put("fOperacion", pre.getFOperacion());
+            item.put("txNota", pre.getTxNota());
+            item.put("cveUsuario", pre.getCveUsuario());
+            item.put("tipo", "PRE_MOVIMIENTO");
+            resultado.add(item);
+        }
+        
+        // Obtener movimientos
+        List<PfinMovimiento> movimientos = movimientoRepository.findByCveGpoEmpresaAndCveEmpresa(cveGpoEmpresa, cveEmpresa);
+        
+        for (PfinMovimiento mov : movimientos) {
+            Map<String, Object> item = new java.util.HashMap<>();
+            item.put("idMovimiento", mov.getIdMovimiento());
+            item.put("idPreMovimiento", mov.getIdPreMovimiento());
+            item.put("idCuenta", mov.getIdCuenta());
+            item.put("cveOperacion", mov.getCveOperacion());
+            item.put("impNeto", mov.getImpNeto());
+            item.put("sitMovimiento", mov.getSitMovimiento());
+            item.put("fOperacion", mov.getFOperacion());
+            item.put("txNota", mov.getTxNota());
+            item.put("cveUsuario", mov.getCveUsuario());
+            item.put("tipo", "MOVIMIENTO");
+            resultado.add(item);
+        }
+        
+        return resultado;
     }
 
     // ============ MÉTODOS PRIVADOS ============

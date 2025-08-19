@@ -102,4 +102,11 @@ public interface PfinPreMovimientoRepository extends JpaRepository<PfinPreMovimi
     java.math.BigDecimal sumImportesByEstado(@Param("gpoEmpresa") String cveGpoEmpresa, 
                                             @Param("empresa") String cveEmpresa, 
                                             @Param("estado") String estado);
+
+    /**
+     * Busca todos los pre-movimientos por empresa
+     */
+    @Query("SELECT p FROM PfinPreMovimiento p WHERE p.cveGpoEmpresa = :gpoEmpresa AND p.cveEmpresa = :empresa ORDER BY p.fOperacion DESC, p.idPreMovimiento DESC")
+    List<PfinPreMovimiento> findByCveGpoEmpresaAndCveEmpresa(@Param("gpoEmpresa") String cveGpoEmpresa, 
+                                                            @Param("empresa") String cveEmpresa);
 }
