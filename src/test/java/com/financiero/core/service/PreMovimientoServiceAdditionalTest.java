@@ -41,7 +41,7 @@ class PreMovimientoServiceAdditionalTest {
     private String gpoEmpresa = "001";
     private String empresa = "001";
     private String usuario = "TEST_USER";
-    private LocalDate fechaTest = LocalDate.now().minusDays(10); // Usar fecha mucho más segura
+    private LocalDate fechaTest = LocalDate.of(2024, 8, 15); // Usar fecha fija del pasado
 
     private PfinPreMovimiento preMovimientoTest;
     private PfinCatOperacion operacionTest;
@@ -86,8 +86,9 @@ class PreMovimientoServiceAdditionalTest {
         when(preMovimientoRepository.findNextId(gpoEmpresa, empresa)).thenReturn(1L);
         when(operacionRepository.findByCveGpoEmpresaAndCveEmpresaAndCveOperacion(gpoEmpresa, empresa, "DEPO"))
                 .thenReturn(Optional.of(operacionTest));
-        when(parametroService.dameFechaSistema(gpoEmpresa, empresa)).thenReturn(fechaTest);
+        when(parametroService.dameFechaSistema(gpoEmpresa, empresa)).thenReturn(LocalDate.of(2024, 8, 20));
         when(calendarioService.esDiaHabil(gpoEmpresa, empresa, fechaTest)).thenReturn(true);
+        when(calendarioService.validarFechaOperacion(gpoEmpresa, empresa, fechaTest)).thenReturn(true);
         when(preMovimientoRepository.save(any(PfinPreMovimiento.class))).thenReturn(preMovimientoTest);
         when(operacionConceptoRepository.findByCveGpoEmpresaAndCveEmpresaAndCveOperacion(gpoEmpresa, empresa, "DEPO"))
                 .thenReturn(Arrays.asList(conceptoOperacionTest));
@@ -121,8 +122,9 @@ class PreMovimientoServiceAdditionalTest {
         when(preMovimientoRepository.findNextId(gpoEmpresa, empresa)).thenReturn(5L);
         when(operacionRepository.findByCveGpoEmpresaAndCveEmpresaAndCveOperacion(gpoEmpresa, empresa, "DEPO"))
                 .thenReturn(Optional.of(operacionTest));
-        when(parametroService.dameFechaSistema(gpoEmpresa, empresa)).thenReturn(fechaTest);
+        when(parametroService.dameFechaSistema(gpoEmpresa, empresa)).thenReturn(LocalDate.of(2024, 8, 20));
         when(calendarioService.esDiaHabil(gpoEmpresa, empresa, fechaTest)).thenReturn(true);
+        when(calendarioService.validarFechaOperacion(gpoEmpresa, empresa, fechaTest)).thenReturn(true);
         when(preMovimientoRepository.save(any(PfinPreMovimiento.class))).thenReturn(preMovimientoTest);
         when(operacionConceptoRepository.findByCveGpoEmpresaAndCveEmpresaAndCveOperacion(gpoEmpresa, empresa, "DEPO"))
                 .thenReturn(Arrays.asList());
@@ -301,8 +303,9 @@ class PreMovimientoServiceAdditionalTest {
         when(preMovimientoRepository.findNextId(gpoEmpresa, empresa)).thenReturn(1L);
         when(operacionRepository.findByCveGpoEmpresaAndCveEmpresaAndCveOperacion(gpoEmpresa, empresa, "DEPO"))
                 .thenReturn(Optional.of(operacionTest));
-        when(parametroService.dameFechaSistema(gpoEmpresa, empresa)).thenReturn(fechaTest);
+        when(parametroService.dameFechaSistema(gpoEmpresa, empresa)).thenReturn(LocalDate.of(2024, 8, 20));
         when(calendarioService.esDiaHabil(gpoEmpresa, empresa, fechaTest)).thenReturn(true);
+        when(calendarioService.validarFechaOperacion(gpoEmpresa, empresa, fechaTest)).thenReturn(true);
         when(preMovimientoRepository.save(any(PfinPreMovimiento.class))).thenReturn(preMovimientoTest);
         when(operacionConceptoRepository.findByCveGpoEmpresaAndCveEmpresaAndCveOperacion(gpoEmpresa, empresa, "DEPO"))
                 .thenReturn(Arrays.asList());
@@ -334,8 +337,9 @@ class PreMovimientoServiceAdditionalTest {
         when(preMovimientoRepository.findNextId(gpoEmpresa, empresa)).thenReturn(1L);
         when(operacionRepository.findByCveGpoEmpresaAndCveEmpresaAndCveOperacion(gpoEmpresa, empresa, "DEPO"))
                 .thenReturn(Optional.of(operacionTest));
-        when(parametroService.dameFechaSistema(gpoEmpresa, empresa)).thenReturn(fechaTest);
+        when(parametroService.dameFechaSistema(gpoEmpresa, empresa)).thenReturn(LocalDate.of(2024, 8, 20));
         when(calendarioService.esDiaHabil(gpoEmpresa, empresa, fechaTest)).thenReturn(true);
+        when(calendarioService.validarFechaOperacion(gpoEmpresa, empresa, fechaTest)).thenReturn(true);
 
         PfinPreMovimiento nuevoPreMovimiento = new PfinPreMovimiento();
         nuevoPreMovimiento.setIdCuenta(100L);

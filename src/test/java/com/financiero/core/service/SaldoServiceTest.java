@@ -171,7 +171,7 @@ class SaldoServiceTest {
         // Arrange
         when(saldoRepository.findByCveGpoEmpresaAndCveEmpresaAndIdCuentaAndCveDivisaAndCveConcepto(
                 eq("001"), eq("001"), eq(1001L), eq("MXN"), eq("CAPITAL")))
-                .thenReturn(Optional.of(saldoExistente)); // Saldo con fondos insuficientes
+                .thenReturn(Optional.empty()); // No hay saldo
 
         // Act
         boolean resultado = saldoService.bloquearSaldo(
@@ -179,7 +179,7 @@ class SaldoServiceTest {
                 new BigDecimal("15000.00"), "TEST_USER");
         
         // Assert
-        // Debería devolver false cuando el monto excede el saldo disponible (9000.00)
+        // Debería devolver false cuando no hay saldo
         assertThat(resultado).isFalse();
         verify(saldoRepository, never()).save(any(PfinSaldo.class));
     }

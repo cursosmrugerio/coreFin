@@ -70,19 +70,14 @@ class ParametroServiceTest {
         // Arrange
         when(parametroRepository.findFechaSistema(CVE_GPO_EMPRESA, CVE_EMPRESA))
                 .thenReturn(Optional.empty());
-        when(parametroRepository.save(any(PfinParametro.class)))
-                .thenReturn(parametroFechaSistema);
 
         // Act
         LocalDate fechaSistema = parametroService.dameFechaSistema(CVE_GPO_EMPRESA, CVE_EMPRESA);
 
         // Assert
         assertThat(fechaSistema).isEqualTo(LocalDate.now());
-        verify(parametroRepository).save(argThat(parametro -> 
-            parametro.getCveMedio().equals("SYSTEM") &&
-            parametro.getFMedio().equals(LocalDate.now()) &&
-            parametro.getBActivo().equals("S")
-        ));
+        // No se debe guardar si no existe, solo retorna fecha actual
+        verify(parametroRepository, never()).save(any());
     }
 
     @Test
