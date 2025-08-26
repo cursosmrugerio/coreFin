@@ -376,6 +376,319 @@ public class PreMovimientoAutomaticoService {
     }
 
     /**
+     * Obtiene los conceptos disponibles para configurar
+     */
+    public List<ConceptoDisponibleDTO> obtenerConceptosDisponibles(String cveGpoEmpresa, String cveEmpresa) {
+        log.debug("Obteniendo conceptos disponibles para grupo: {}, empresa: {}", cveGpoEmpresa, cveEmpresa);
+        
+        List<PfinCatConcepto> conceptos = conceptoRepository.findConceptosActivos(cveGpoEmpresa, cveEmpresa);
+        
+        return conceptos.stream()
+                .map(concepto -> ConceptoDisponibleDTO.builder()
+                        .cveConcepto(concepto.getCveConcepto())
+                        .descripcion(concepto.getDescConcepto() != null ? concepto.getDescConcepto() : "Sin descripción")
+                        .activo("S".equals(concepto.getBActivo()))
+                        .tipoConcepto(concepto.getTipoConcepto())
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Guarda la configuración de conceptos para una operación
+     */
+    public void guardarConfiguracionOperacion(String cveGpoEmpresa, String cveEmpresa, String cveOperacion, 
+            List<ConfiguracionConceptoRequestDTO> configuraciones) {
+        
+        log.info("Guardando configuración para operación: {} con {} conceptos", cveOperacion, configuraciones.size());
+        
+        // Validar que la operación existe
+        Optional<PfinCatOperacion> operacion = operacionRepository.findById(
+                new PfinCatOperacionId(cveGpoEmpresa, cveEmpresa, cveOperacion));
+        
+        if (operacion.isEmpty()) {
+            throw new CoreFinancieroException("Operación no encontrada: " + cveOperacion);
+        }
+        
+        // Validar configuraciones
+        validarConfiguraciones(cveGpoEmpresa, cveEmpresa, configuraciones);
+        
+        // Eliminar configuraciones existentes
+        List<PfinCatOperacionConcepto> existentes = operacionConceptoRepository.findByCveGpoEmpresaAndCveEmpresaAndCveOperacion(
+                cveGpoEmpresa, cveEmpresa, cveOperacion);
+        
+        if (!existentes.isEmpty()) {
+            operacionConceptoRepository.deleteAll(existentes);
+            log.info("Eliminadas {} configuraciones existentes para {}", existentes.size(), cveOperacion);
+        }
+        
+        // Crear nuevas configuraciones
+        List<PfinCatOperacionConcepto> nuevasConfiguraciones = configuraciones.stream()
+                .map(config -> crearConfiguracionConcepto(cveGpoEmpresa, cveEmpresa, cveOperacion, config))
+                .collect(Collectors.toList());
+        
+        operacionConceptoRepository.saveAll(nuevasConfiguraciones);
+        log.info("Guardadas {} nuevas configuraciones para {}", nuevasConfiguraciones.size(), cveOperacion);
+    }
+
+    /**
+     * Prueba una configuración con un importe de ejemplo
+     */
+    public PruebaConfiguracionResponseDTO probarConfiguracionOperacion(String cveGpoEmpresa, String cveEmpresa, 
+            String cveOperacion, BigDecimal importePrueba, List<ConfiguracionConceptoRequestDTO> configuraciones) {
+        
+        log.info("Probando configuración para {}: importe={}, conceptos={}", cveOperacion, importePrueba, configuraciones.size());
+        
+        List<ConceptoCalculadoDTO> conceptosCalculados = new ArrayList<>();
+        BigDecimal totalCalculado = BigDecimal.ZERO;
+        boolean esValido = true;
+        List<String> mensajes = new ArrayList<>();
+        
+        // Ordenar configuraciones por orden
+        List<ConfiguracionConceptoRequestDTO> configuracionesOrdenadas = configuraciones.stream()
+                .sorted(Comparator.comparing(ConfiguracionConceptoRequestDTO::getOrden))
+                .collect(Collectors.toList());
+        
+        // Mapa para almacenar valores calculados para uso en fórmulas
+        Map<String, BigDecimal> valoresCalculados = new HashMap<>();
+        valoresCalculados.put("TOTAL", importePrueba);
+        
+        for (ConfiguracionConceptoRequestDTO config : configuracionesOrdenadas) {
+            try {
+                ConceptoCalculadoDTO calculado = calcularConceptoPrueba(config, importePrueba, valoresCalculados);
+                conceptosCalculados.add(calculado);
+                
+                if (calculado.isCalculoExitoso()) {
+                    valoresCalculados.put(calculado.getCveConcepto(), calculado.getImporteCalculado());
+                    totalCalculado = totalCalculado.add(calculado.getImporteCalculado());
+                } else {
+                    esValido = false;
+                    mensajes.add("Error en " + calculado.getCveConcepto() + ": " + calculado.getMensajeError());
+                }
+                
+            } catch (Exception e) {
+                esValido = false;
+                String error = "Error calculando " + config.getCveConcepto() + ": " + e.getMessage();
+                mensajes.add(error);
+                
+                conceptosCalculados.add(ConceptoCalculadoDTO.builder()
+                        .cveConcepto(config.getCveConcepto())
+                        .orden(config.getOrden())
+                        .tipoCalculo(config.getTipoCalculo())
+                        .valor(config.getValor())
+                        .calculoExitoso(false)
+                        .mensajeError(error)
+                        .importeCalculado(BigDecimal.ZERO)
+                        .build());
+            }
+        }
+        
+        if (esValido) {
+            mensajes.add("Configuración válida - Total calculado: $" + totalCalculado);
+        }
+        
+        return PruebaConfiguracionResponseDTO.builder()
+                .conceptos(conceptosCalculados)
+                .totalCalculado(totalCalculado)
+                .esValido(esValido)
+                .mensajes(mensajes)
+                .importeOriginal(importePrueba)
+                .build();
+    }
+
+    /**
+     * Valida una fórmula de cálculo
+     */
+    public ValidarFormulaResponseDTO validarFormula(String formula, List<String> conceptosDisponibles) {
+        log.debug("Validando fórmula: {}", formula);
+        
+        try {
+            boolean esValida = formulaValidator.validarSintaxisFormula(formula);
+            java.util.Set<String> conceptosReferenciadosSet = formulaValidator.extraerConceptosReferenciados(formula);
+            List<String> conceptosReferenciados = new ArrayList<>(conceptosReferenciadosSet);
+            List<String> errores = new ArrayList<>();
+            
+            // Verificar que todos los conceptos referenciados estén disponibles
+            for (String concepto : conceptosReferenciados) {
+                if (!conceptosDisponibles.contains(concepto) && !"TOTAL".equals(concepto)) {
+                    errores.add("Concepto no disponible: " + concepto);
+                    esValida = false;
+                }
+            }
+            
+            String mensaje = esValida ? "Fórmula válida" : "Fórmula contiene errores";
+            
+            return ValidarFormulaResponseDTO.builder()
+                    .esValida(esValida)
+                    .mensaje(mensaje)
+                    .errores(errores)
+                    .conceptosReferenciados(conceptosReferenciados)
+                    .formula(formula)
+                    .build();
+                    
+        } catch (Exception e) {
+            return ValidarFormulaResponseDTO.builder()
+                    .esValida(false)
+                    .mensaje("Error validando fórmula: " + e.getMessage())
+                    .errores(Arrays.asList(e.getMessage()))
+                    .conceptosReferenciados(new ArrayList<>())
+                    .formula(formula)
+                    .build();
+        }
+    }
+
+    // ============ MÉTODOS PRIVADOS DE APOYO ============
+    
+    private void validarConfiguraciones(String cveGpoEmpresa, String cveEmpresa, 
+            List<ConfiguracionConceptoRequestDTO> configuraciones) {
+        
+        Set<String> conceptosUsados = new HashSet<>();
+        Set<Integer> ordenesUsados = new HashSet<>();
+        
+        for (ConfiguracionConceptoRequestDTO config : configuraciones) {
+            // Validar concepto único
+            if (conceptosUsados.contains(config.getCveConcepto())) {
+                throw new CoreFinancieroException("Concepto duplicado: " + config.getCveConcepto());
+            }
+            conceptosUsados.add(config.getCveConcepto());
+            
+            // Validar orden único
+            if (ordenesUsados.contains(config.getOrden())) {
+                throw new CoreFinancieroException("Orden duplicado: " + config.getOrden());
+            }
+            ordenesUsados.add(config.getOrden());
+            
+            // Validar que el concepto existe
+            Optional<PfinCatConcepto> concepto = conceptoRepository.findById(
+                    new PfinCatConceptoId(cveGpoEmpresa, cveEmpresa, config.getCveConcepto()));
+            
+            if (concepto.isEmpty()) {
+                throw new CoreFinancieroException("Concepto no encontrado: " + config.getCveConcepto());
+            }
+            
+            // Validar tipo de cálculo y valor
+            validarTipoCalculoYValor(config);
+        }
+    }
+    
+    private void validarTipoCalculoYValor(ConfiguracionConceptoRequestDTO config) {
+        switch (config.getTipoCalculo().toUpperCase()) {
+            case "PORCENTAJE":
+                try {
+                    BigDecimal porcentaje = new BigDecimal(config.getValor());
+                    if (porcentaje.compareTo(BigDecimal.ZERO) < 0 || porcentaje.compareTo(new BigDecimal("100")) > 0) {
+                        throw new CoreFinancieroException("Porcentaje debe estar entre 0 y 100 para concepto: " + config.getCveConcepto());
+                    }
+                } catch (NumberFormatException e) {
+                    throw new CoreFinancieroException("Valor inválido para porcentaje en concepto: " + config.getCveConcepto());
+                }
+                break;
+                
+            case "MONTO_FIJO":
+                try {
+                    BigDecimal monto = new BigDecimal(config.getValor());
+                    if (monto.compareTo(BigDecimal.ZERO) < 0) {
+                        throw new CoreFinancieroException("Monto fijo no puede ser negativo para concepto: " + config.getCveConcepto());
+                    }
+                } catch (NumberFormatException e) {
+                    throw new CoreFinancieroException("Valor inválido para monto fijo en concepto: " + config.getCveConcepto());
+                }
+                break;
+                
+            case "FORMULA":
+                if (config.getFormulaCalculo() == null || config.getFormulaCalculo().trim().isEmpty()) {
+                    throw new CoreFinancieroException("Fórmula de cálculo requerida para concepto: " + config.getCveConcepto());
+                }
+                break;
+                
+            default:
+                throw new CoreFinancieroException("Tipo de cálculo inválido: " + config.getTipoCalculo());
+        }
+    }
+    
+    private PfinCatOperacionConcepto crearConfiguracionConcepto(String cveGpoEmpresa, String cveEmpresa, 
+            String cveOperacion, ConfiguracionConceptoRequestDTO config) {
+        
+        PfinCatOperacionConcepto concepto = new PfinCatOperacionConcepto();
+        
+        // Configurar los campos de la clave primaria directamente
+        concepto.setCveGpoEmpresa(cveGpoEmpresa);
+        concepto.setCveEmpresa(cveEmpresa);
+        concepto.setCveOperacion(cveOperacion);
+        concepto.setCveConcepto(config.getCveConcepto());
+        
+        // Configuración según tipo de cálculo
+        switch (config.getTipoCalculo().toUpperCase()) {
+            case "PORCENTAJE":
+                concepto.setPorcentaje(new BigDecimal(config.getValor()));
+                break;
+            case "MONTO_FIJO":
+                concepto.setMontoFijo(new BigDecimal(config.getValor()));
+                break;
+            case "FORMULA":
+                concepto.setFormulaCalculo(config.getFormulaCalculo());
+                break;
+        }
+        
+        concepto.setBObligatorio(config.isBObligatorio() ? "S" : "N");
+        concepto.setBAutomatico(config.isBAutomatico() ? "S" : "N");
+        concepto.setOrden(config.getOrden());
+        concepto.setBActivo("S");
+        concepto.setFCreacion(java.time.LocalDate.now());
+        concepto.setCveUsuarioCreacion("SISTEMA");
+        
+        return concepto;
+    }
+    
+    private ConceptoCalculadoDTO calcularConceptoPrueba(ConfiguracionConceptoRequestDTO config, 
+            BigDecimal importeTotal, Map<String, BigDecimal> valoresCalculados) {
+        
+        BigDecimal importeCalculado = BigDecimal.ZERO;
+        String calculoRealizado = "";
+        boolean calculoExitoso = true;
+        String mensajeError = null;
+        
+        try {
+            switch (config.getTipoCalculo().toUpperCase()) {
+                case "PORCENTAJE":
+                    BigDecimal porcentaje = new BigDecimal(config.getValor());
+                    importeCalculado = importeTotal.multiply(porcentaje).divide(new BigDecimal("100"), 2, BigDecimal.ROUND_HALF_UP);
+                    calculoRealizado = String.format("$%s * %s%% = $%s", importeTotal, porcentaje, importeCalculado);
+                    break;
+                    
+                case "MONTO_FIJO":
+                    importeCalculado = new BigDecimal(config.getValor());
+                    calculoRealizado = String.format("Monto fijo: $%s", importeCalculado);
+                    break;
+                    
+                case "FORMULA":
+                    importeCalculado = formulaValidator.evaluarFormula(config.getFormulaCalculo(), valoresCalculados);
+                    calculoRealizado = String.format("Fórmula: %s = $%s", config.getFormulaCalculo(), importeCalculado);
+                    break;
+                    
+                default:
+                    calculoExitoso = false;
+                    mensajeError = "Tipo de cálculo no soportado: " + config.getTipoCalculo();
+            }
+            
+        } catch (Exception e) {
+            calculoExitoso = false;
+            mensajeError = e.getMessage();
+        }
+        
+        return ConceptoCalculadoDTO.builder()
+                .cveConcepto(config.getCveConcepto())
+                .descripcion(config.getDescripcion() != null ? config.getDescripcion() : config.getCveConcepto())
+                .orden(config.getOrden())
+                .tipoCalculo(config.getTipoCalculo())
+                .valor(config.getValor())
+                .calculoRealizado(calculoRealizado)
+                .importeCalculado(importeCalculado)
+                .calculoExitoso(calculoExitoso)
+                .mensajeError(mensajeError)
+                .build();
+    }
+
+    /**
      * Resultado de validación de configuración
      */
     @lombok.AllArgsConstructor
@@ -384,5 +697,62 @@ public class PreMovimientoAutomaticoService {
         private boolean esValido;
         private List<String> errores;
         private List<String> advertencias;
+    }
+    
+    // ============ CLASES DTO PARA NUEVAS FUNCIONALIDADES ============
+    
+    @lombok.Data
+    @lombok.Builder
+    public static class ConceptoDisponibleDTO {
+        private String cveConcepto;
+        private String descripcion;
+        private boolean activo;
+        private String tipoConcepto;
+    }
+    
+    @lombok.Data
+    public static class ConfiguracionConceptoRequestDTO {
+        private String cveConcepto;
+        private Integer orden;
+        private String tipoCalculo;
+        private String valor;
+        private boolean bObligatorio;
+        private boolean bAutomatico;
+        private String formulaCalculo;
+        private String descripcion;
+    }
+    
+    @lombok.Data
+    @lombok.Builder
+    public static class PruebaConfiguracionResponseDTO {
+        private List<ConceptoCalculadoDTO> conceptos;
+        private BigDecimal totalCalculado;
+        private boolean esValido;
+        private List<String> mensajes;
+        private BigDecimal importeOriginal;
+    }
+    
+    @lombok.Data
+    @lombok.Builder
+    public static class ConceptoCalculadoDTO {
+        private String cveConcepto;
+        private String descripcion;
+        private Integer orden;
+        private String tipoCalculo;
+        private String valor;
+        private String calculoRealizado;
+        private BigDecimal importeCalculado;
+        private boolean calculoExitoso;
+        private String mensajeError;
+    }
+    
+    @lombok.Data
+    @lombok.Builder
+    public static class ValidarFormulaResponseDTO {
+        private boolean esValida;
+        private String mensaje;
+        private List<String> errores;
+        private List<String> conceptosReferenciados;
+        private String formula;
     }
 }
